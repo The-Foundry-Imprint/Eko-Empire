@@ -5,7 +5,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, ContactShadows, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PolyModel } from './PolyModel';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 const ZONES = [
   { id: 'tycoon', label: 'SUYA & LOGISTICS HQ', pos: [-14, 0.05, -12], color: '#f97316' },
