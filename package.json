@@ -1,5 +1,5 @@
 {
-  "name": "eko-empire",
+  "name": "eko-empire-3d",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -17,5 +17,10 @@
     "@react-three/drei": "9.114.3",
     "@supabase/supabase-js": "2.45.4",
     "lucide-react": "0.454.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.1",
+    "postcss": "^8",
+    "autoprefixer": "^10.0.1"
   }
 }
