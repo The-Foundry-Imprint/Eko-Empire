@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { CityCanvas } from '@/components/CityCanvas';
+import { CityCanvas } from '../components/CityCanvas';
 import { Flame, Landmark, Swords, Gem, Share2, ArrowUpCircle, Wallet, X } from 'lucide-react';
 
 const TRIVIA_QUESTIONS = [
