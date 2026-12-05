@@ -277,6 +277,7 @@ function PlayerCar({
   carModelUrl = '/models/player-car.glb',
 }) {
   const carRef = useRef();
+  const nameTextRef = useRef();
   const speedRef = useRef(0);
   const headingRef = useRef(0);
   const lastZoneRef = useRef('none');
@@ -317,7 +318,7 @@ function PlayerCar({
       bumpCooldownRef.current = Math.max(0, bumpCooldownRef.current - dt);
     }
 
-   const gasPressed = Boolean(controls?.gas || keysRef.current.up);
+    const gasPressed = Boolean(controls?.gas || keysRef.current.up);
     const revPressed = Boolean(controls?.rev || keysRef.current.down);
     const leftPressed = Boolean(controls?.left || keysRef.current.left);
     const rightPressed = Boolean(controls?.right || keysRef.current.right);
@@ -370,7 +371,7 @@ function PlayerCar({
       }
     }
 
-   car.rotation.y = headingRef.current + Math.PI;
+    car.rotation.y = headingRef.current + Math.PI;
 
     // Chase camera behind car
     const camDist = 11;
@@ -416,18 +417,17 @@ function PlayerCar({
 
   return (
     <group ref={carRef} position={[0, 0, 6]}>
-      const nameTextRef = useRef();
-<Text
-  ref={nameTextRef}
-  position={[0, 2.8, 0]}
-  fontSize={0.58}
-  color="#ffffff"
-  anchorX="center"
-  outlineWidth={0.05}
-  outlineColor="#000000"
->
-  {playerName}
-</Text>
+      <Text
+        ref={nameTextRef}
+        position={[0, 2.8, 0]}
+        fontSize={0.58}
+        color="#ffffff"
+        anchorX="center"
+        outlineWidth={0.05}
+        outlineColor="#000000"
+      >
+        {playerName}
+      </Text>
       <PolyModel
         url={carModelUrl}
         scale={1.2}
