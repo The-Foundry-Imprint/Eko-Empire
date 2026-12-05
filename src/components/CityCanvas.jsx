@@ -262,6 +262,29 @@ function PlayerCar({
   const camTargetVec = useMemo(() => new THREE.Vector3(), []);
   const lookAtVec = useMemo(() => new THREE.Vector3(), []);
 
+  const keysRef = useRef({ up: false, down: false, left: false, right: false });
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = true;
+    };
+    const handleKeyUp = (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = false;
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
   useFrame((state, rawDelta) => {
     const car = carRef.current;
     if (!car) return;
@@ -271,8 +294,13 @@ function PlayerCar({
       bumpCooldownRef.current = Math.max(0, bumpCooldownRef.current - dt);
     }
 
-    const throttle = controls?.gas ? 1 : controls?.rev ? -0.65 : 0;
-    const steerInput = (controls?.left ? 1 : 0) - (controls?.right ? 1 : 0);
+   const gasPressed = Boolean(controls?.gas || keysRef.current.up);
+    const revPressed = Boolean(controls?.rev || keysRef.current.down);
+    const leftPressed = Boolean(controls?.left || keysRef.current.left);
+    const rightPressed = Boolean(controls?.right || keysRef.current.right);
+
+    const throttle = gasPressed ? 1 : revPressed ? -0.65 : 0;
+    const steerInput = (leftPressed ? 1 : 0) - (rightPressed ? 1 : 0);
 
     const maxSpeed = 24;
     const accel = 32;
