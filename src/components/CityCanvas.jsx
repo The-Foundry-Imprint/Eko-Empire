@@ -13,11 +13,73 @@ const ZONES = [
   { id: 'duel', label: '1V1 STREET ARENA', pos: [0, 0.05, -24], color: '#ef4444' },
 ];
 
-function PlayerCar({ playerName, onEnterZone, touchControls, onPositionBroadcast }) {
+// Building colliders: [x, z, halfWidth, halfDepth]
+const BUILDING_COLLIDERS = [
+  { id: 'suya', url: '/models/suya-shop.glb', pos: [-14, 0, -18], scale: 2, halfW: 4.4, halfD: 3.8, fallbackColor: '#ea580c', fallbackSize: [7, 5, 6] },
+  { id: 'bank', url: '/models/bank-building.glb', pos: [14, 0, -18], scale: 2, halfW: 4.8, halfD: 4.4, fallbackColor: '#059669', fallbackSize: [8, 9, 7] },
+  { id: 'arena', url: '/models/arena-club.glb', pos: [0, 0, -31], scale: 2.2, halfW: 5.8, halfD: 4.4, fallbackColor: '#dc2626', fallbackSize: [10, 7, 7] },
+  { id: 'sky1', url: '/models/skyscraper.glb', pos: [-26, 0, 6], scale: 2.5, halfW: 4.8, halfD: 4.8, fallbackColor: '#3b82f6', fallbackSize: [8, 16, 8] },
+  { id: 'sky2', url: '/models/skyscraper-2.glb', pos: [26, 0, 6], scale: 2.5, halfW: 4.8, halfD: 4.8, fallbackColor: '#6366f1', fallbackSize: [8, 14, 8] },
+];
+
+function resolveBuildingCollisions(pos, radius = 1.45) {
+  let collided = false;
+
+  for (const b of BUILDING_COLLIDERS) {
+    const bx = b.pos[0];
+    const bz = b.pos[2];
+    const minX = bx - b.halfW;
+    const maxX = bx + b.halfW;
+    const minZ = bz - b.halfD;
+    const maxZ = bz + b.halfD;
+
+    // Closest point on AABB to car center
+    const closestX = THREE.MathUtils.clamp(pos.x, minX, maxX);
+    const closestZ = THREE.MathUtils.clamp(pos.z, minZ, maxZ);
+
+    const dx = pos.x - closestX;
+    const dz = pos.z - closestZ;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq < radius * radius) {
+      collided = true;
+      const dist = Math.sqrt(distSq);
+
+      if (dist > 0.0001) {
+        const overlap = radius - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      } else {
+        // Car center somehow inside box: push out along nearest edge
+        const penLeft = Math.abs(pos.x - minX);
+        const penRight = Math.abs(maxX - pos.x);
+        const penTop = Math.abs(pos.z - minZ);
+        const penBottom = Math.abs(maxZ - pos.z);
+        const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+
+        if (minPen === penLeft) pos.x = minX - radius;
+        else if (minPen === penRight) pos.x = maxX + radius;
+        else if (minPen === penTop) pos.z = minZ - radius;
+        else pos.z = maxZ + radius;
+      }
+    }
+  }
+
+  return collided;
+}
+
+function PlayerCar({
+  playerName,
+  onEnterZone,
+  controls,
+  onPositionBroadcast,
+  onCollisionBump,
+}) {
   const carRef = useRef(null);
   const velocity = useRef(0);
   const rotationY = useRef(0);
   const lastSync = useRef(0);
+  const lastBump = useRef(0);
   const currentZone = useRef('none');
   const keys = useRef({});
 
@@ -38,42 +100,68 @@ function PlayerCar({ playerName, onEnterZone, touchControls, onPositionBroadcast
 
   useFrame((state, delta) => {
     if (!carRef.current) return;
+    const dt = Math.min(delta, 0.05);
 
-    const forward = keys.current['w'] || keys.current['arrowup'] || touchControls.forward;
-    const backward = keys.current['s'] || keys.current['arrowdown'] || touchControls.backward;
-    const left = keys.current['a'] || keys.current['arrowleft'] || touchControls.left;
-    const right = keys.current['d'] || keys.current['arrowright'] || touchControls.right;
+    const forward = keys.current['w'] || keys.current['arrowup'] || controls.forward;
+    const backward = keys.current['s'] || keys.current['arrowdown'] || controls.backward;
 
-    if (forward) velocity.current = Math.min(velocity.current + 22 * delta, 18);
-    else if (backward) velocity.current = Math.max(velocity.current - 18 * delta, -10);
-    else velocity.current *= 0.92;
+    // Steering input: -1 (left) to +1 (right)
+    let steerInput = 0;
+    if (keys.current['a'] || keys.current['arrowleft'] || controls.left) steerInput += 1;
+    if (keys.current['d'] || keys.current['arrowright'] || controls.right) steerInput -= 1;
+    if (steerInput === 0 && Math.abs(controls.steer || 0) > 0.05) {
+      steerInput = -(controls.steer || 0);
+    }
 
-    if (Math.abs(velocity.current) > 0.3) {
+    if (forward) velocity.current = Math.min(velocity.current + 24 * dt, 19);
+    else if (backward) velocity.current = Math.max(velocity.current - 20 * dt, -11);
+    else velocity.current *= Math.pow(0.08, dt);
+
+    if (Math.abs(velocity.current) > 0.25 && Math.abs(steerInput) > 0.02) {
       const turnDir = velocity.current >= 0 ? 1 : -1;
-      if (left) rotationY.current += 2.6 * delta * turnDir;
-      if (right) rotationY.current -= 2.6 * delta * turnDir;
+      rotationY.current += 2.7 * steerInput * dt * turnDir;
     }
 
     carRef.current.rotation.y = rotationY.current;
-    carRef.current.position.x -= Math.sin(rotationY.current) * velocity.current * delta;
-    carRef.current.position.z -= Math.cos(rotationY.current) * velocity.current * delta;
+    carRef.current.position.x -= Math.sin(rotationY.current) * velocity.current * dt;
+    carRef.current.position.z -= Math.cos(rotationY.current) * velocity.current * dt;
 
-    carRef.current.position.x = THREE.MathUtils.clamp(carRef.current.position.x, -45, 45);
-    carRef.current.position.z = THREE.MathUtils.clamp(carRef.current.position.z, -45, 45);
+    // World boundary clamp with bounce damping
+    const maxBound = 45;
+    if (carRef.current.position.x < -maxBound || carRef.current.position.x > maxBound) {
+      carRef.current.position.x = THREE.MathUtils.clamp(carRef.current.position.x, -maxBound, maxBound);
+      velocity.current *= -0.35;
+    }
+    if (carRef.current.position.z < -maxBound || carRef.current.position.z > maxBound) {
+      carRef.current.position.z = THREE.MathUtils.clamp(carRef.current.position.z, -maxBound, maxBound);
+      velocity.current *= -0.35;
+    }
 
+    // Building collision resolution
+    const hitBuilding = resolveBuildingCollisions(carRef.current.position, 1.45);
+    if (hitBuilding) {
+      velocity.current *= -0.3;
+      if (state.clock.elapsedTime - lastBump.current > 0.35) {
+        lastBump.current = state.clock.elapsedTime;
+        onCollisionBump?.();
+      }
+    }
+
+    // Smooth Chase Camera
     const idealOffset = new THREE.Vector3(
       Math.sin(rotationY.current) * 11,
       7.5,
       Math.cos(rotationY.current) * 11
     );
     const targetCamPos = carRef.current.position.clone().add(idealOffset);
-    state.camera.position.lerp(targetCamPos, 0.1);
+    state.camera.position.lerp(targetCamPos, Math.min(1, 8 * dt));
     state.camera.lookAt(
       carRef.current.position.x,
       carRef.current.position.y + 1,
       carRef.current.position.z
     );
 
+    // Zone detection
     let detectedZone = 'none';
     for (const z of ZONES) {
       const dist = Math.hypot(
@@ -90,6 +178,7 @@ function PlayerCar({ playerName, onEnterZone, touchControls, onPositionBroadcast
       onEnterZone(detectedZone);
     }
 
+    // Multiplayer sync
     if (state.clock.elapsedTime - lastSync.current > 0.15) {
       lastSync.current = state.clock.elapsedTime;
       onPositionBroadcast(
@@ -122,7 +211,12 @@ function PlayerCar({ playerName, onEnterZone, touchControls, onPositionBroadcast
   );
 }
 
-export function CityCanvas({ playerName, onEnterZone, touchControls }) {
+export function CityCanvas({
+  playerName,
+  onEnterZone,
+  controls,
+  onCollisionBump,
+}) {
   const [otherPlayers, setOtherPlayers] = useState({});
   const channelRef = useRef(null);
 
@@ -157,7 +251,7 @@ export function CityCanvas({ playerName, onEnterZone, touchControls }) {
   };
 
   return (
-    <div className="w-full h-screen">
+    <div className="w-full h-full">
       <Canvas shadows camera={{ position: [0, 10, 20], fov: 50 }}>
         <color attach="background" args={['#0f172a']} />
         <fog attach="fog" args={['#0f172a', 35, 95]} />
@@ -173,11 +267,16 @@ export function CityCanvas({ playerName, onEnterZone, touchControls }) {
 
         <gridHelper args={[100, 20, '#334155', '#334155']} position={[0, 0.01, 0]} />
 
-        <PolyModel url="/models/suya-shop.glb" position={[-14, 0, -18]} scale={2} fallbackColor="#ea580c" fallbackSize={[7, 5, 6]} />
-        <PolyModel url="/models/bank-building.glb" position={[14, 0, -18]} scale={2} fallbackColor="#059669" fallbackSize={[8, 9, 7]} />
-        <PolyModel url="/models/arena-club.glb" position={[0, 0, -31]} scale={2.2} fallbackColor="#dc2626" fallbackSize={[10, 7, 7]} />
-        <PolyModel url="/models/skyscraper.glb" position={[-26, 0, 6]} scale={2.5} fallbackColor="#3b82f6" fallbackSize={[8, 16, 8]} />
-        <PolyModel url="/models/skyscraper-2.glb" position={[26, 0, 6]} scale={2.5} fallbackColor="#6366f1" fallbackSize={[8, 14, 8]} />
+        {BUILDING_COLLIDERS.map((b) => (
+          <PolyModel
+            key={b.id}
+            url={b.url}
+            position={b.pos}
+            scale={b.scale}
+            fallbackColor={b.fallbackColor}
+            fallbackSize={b.fallbackSize}
+          />
+        ))}
 
         {ZONES.map((zone) => (
           <group key={zone.id} position={zone.pos}>
@@ -201,8 +300,9 @@ export function CityCanvas({ playerName, onEnterZone, touchControls }) {
         <PlayerCar
           playerName={playerName}
           onEnterZone={onEnterZone}
-          touchControls={touchControls}
+          controls={controls}
           onPositionBroadcast={handleBroadcast}
+          onCollisionBump={onCollisionBump}
         />
 
         {Object.values(otherPlayers).map((p) => (
