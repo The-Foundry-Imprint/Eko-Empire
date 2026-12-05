@@ -1,5 +1,6 @@
 'use client';
 
+import { LagosExtrasHUD } from '../components/LagosExtrasHUD';
 import React, { useState, useEffect, useRef } from 'react';
 import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
 import { supabase } from '../lib/supabase';
@@ -204,7 +205,25 @@ export default function EkoEmpireGame() {
     right: false,
     steer: 0,
   });
+const [ownedHouses, setOwnedHouses] = useState({});
+  const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
+  const [otherPlayers, setOtherPlayers] = useState({});
 
+  const handleBuyHouse = (house) => {
+    if (ownedHouses[house.id] || cash < house.price) return;
+    setCash((prev) => prev - house.price);
+    setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
+  };
+
+  const handleTransferVault = (direction, amount) => {
+    if (direction === 'deposit' && cash >= amount) {
+      setCash((c) => c - amount);
+      setVault((v) => v + amount);
+    } else if (direction === 'withdraw' && vault >= amount) {
+      setVault((v) => v - amount);
+      setCash((c) => c + amount);
+    }
+  };
   const showToast = (msg) => {
     setStatusToast(msg);
     setTimeout(() => setStatusToast(''), 2800);
@@ -443,7 +462,28 @@ if (rideObj) {
           {statusToast}
         </div>
       )}
+<CityCanvas
+     playerName={playerName}
+     onEnterZone={(z) => setActiveZone(z)}
+     controls={controls}
+     onCollisionBump={triggerCollisionFeedback}
+     carColor={carColor}
+     carModelUrl={carModelUrl}
+     ownedHouses={ownedHouses}
+   />
 
+   <LagosExtrasHUD
+     playerName={playerName}
+     playerPos={playerPos}
+     otherPlayers={otherPlayers}
+     cash={cash}
+     vault={vault}
+     onTransferVault={handleTransferVault}
+     ownedHouses={ownedHouses}
+     onBuyHouse={handleBuyHouse}
+     activeZone={activeZone}
+     onCloseZone={() => setActiveZone('none')}
+   />
       <CityCanvas
         playerName={playerName}
         onEnterZone={(z) => setActiveZone(z)}
