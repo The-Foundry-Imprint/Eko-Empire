@@ -575,20 +575,30 @@ if (rideObj) {
           )}
         </div>
 
-        <div className="flex gap-2 pointer-events-auto">
+<div className="flex gap-2 pointer-events-auto">
           <button
-            onPointerDown={() => setControls((c) => ({ ...c, backward: true }))}
-            onPointerUp={() => setControls((c) => ({ ...c, backward: false }))}
-            onPointerLeave={() => setControls((c) => ({ ...c, backward: false }))}
-            className="w-12 h-12 sm:w-14 sm:h-14 bg-rose-600/90 active:bg-rose-500 rounded-2xl font-bold text-xs touch-none"
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setControls((prev) => ({ ...prev, rev: true }));
+            }}
+            onPointerUp={() => setControls((prev) => ({ ...prev, rev: false }))}
+            onPointerLeave={() => setControls((prev) => ({ ...prev, rev: false }))}
+            onPointerCancel={() => setControls((prev) => ({ ...prev, rev: false }))}
+            className="w-12 h-12 sm:w-14 sm:h-14 bg-rose-600/90 active:bg-rose-500 rounded-2xl font-bold text-xs touch-none select-none"
           >
             REV
           </button>
           <button
-            onPointerDown={() => setControls((c) => ({ ...c, forward: true }))}
-            onPointerUp={() => setControls((c) => ({ ...c, forward: false }))}
-            onPointerLeave={() => setControls((c) => ({ ...c, forward: false }))}
-            className="w-14 h-12 sm:w-16 sm:h-14 bg-emerald-500 active:bg-emerald-400 text-slate-950 rounded-2xl font-extrabold text-xs sm:text-sm touch-none shadow-lg"
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setControls((prev) => ({ ...prev, gas: true }));
+            }}
+            onPointerUp={() => setControls((prev) => ({ ...prev, gas: false }))}
+            onPointerLeave={() => setControls((prev) => ({ ...prev, gas: false }))}
+            onPointerCancel={() => setControls((prev) => ({ ...prev, gas: false }))}
+            className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-600/90 active:bg-emerald-500 rounded-2xl font-bold text-xs touch-none select-none"
           >
             GAS
           </button>
