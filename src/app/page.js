@@ -43,9 +43,11 @@ const TRIVIA_QUESTIONS = [
 ];
 
 const CAR_PARK_RIDES = [
-  { id: 'danfo', name: 'Yellow Danfo Hustler', color: '#eab308', price: 0 },
-  { id: 'dispatch', name: 'Gidi Executive Sedan', color: '#38bdf8', price: 40000 },
-  { id: 'lekki_suv', name: 'Lekki Boss SUV', color: '#f97316', price: 120000 },
+  { id: 'danfo', name: 'Yellow Hustler Coupe', color: '#eab308', price: 0, modelUrl: '/models/player-car.glb' },
+  { id: 'camaro', name: 'VI Muscle Camaro', color: '#38bdf8', price: 40000, modelUrl: '/models/camaro.glb' },
+  { id: 'convertible', name: 'Lekki Cruiser Convertible', color: '#ec4899', price: 85000, modelUrl: '/models/convertible.glb' },
+  { id: 'suv', name: 'Ikoyi Boss SUV', color: '#f97316', price: 120000, modelUrl: '/models/suv.glb' },
+  { id: 'moto', name: 'Okada / Street Bike', color: '#22c55e', price: 25000, modelUrl: '/models/motorcycle.glb' },
 ];
 
 const TOPUP_PACKS = [
@@ -170,6 +172,7 @@ export default function EkoEmpireGame() {
 
   const [equippedCar, setEquippedCar] = useState('danfo');
   const [carColor, setCarColor] = useState('#eab308');
+  const [carModelUrl, setCarModelUrl] = useState('/models/player-car.glb');
   const [ownedCars, setOwnedCars] = useState(['danfo']);
 
   const [controlMode, setControlMode] = useState('arrows');
@@ -238,10 +241,13 @@ export default function EkoEmpireGame() {
           setLogisticsLevel(Number(data.logistics_level ?? 0));
           const savedCars = Array.isArray(data.owned_cars) ? data.owned_cars : ['danfo'];
           setOwnedCars(savedCars);
-          const eq = data.equipped_car || 'danfo';
-          setEquippedCar(eq);
-          const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq);
-          if (rideObj) setCarColor(rideObj.color);
+         const eq = data.equipped_car || 'danfo';
+setEquippedCar(eq);
+const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq) || CAR_PARK_RIDES[0];
+if (rideObj) {
+  setCarColor(rideObj.color);
+  setCarModelUrl(rideObj.modelUrl);
+}
         } else {
           await supabase.from('player_saves').insert({
             player_id: id,
@@ -432,7 +438,7 @@ export default function EkoEmpireGame() {
         <div className="absolute inset-0 border-4 border-rose-500/80 pointer-events-none z-10" />
       )}
 
-      {statusToast && (
+{statusToast && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-emerald-400/60 text-emerald-300 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-2xl z-30">
           {statusToast}
         </div>
@@ -444,6 +450,7 @@ export default function EkoEmpireGame() {
         controls={controls}
         onCollisionBump={triggerCollisionFeedback}
         carColor={carColor}
+        carModelUrl={carModelUrl}
       />
 
       {/* TOP HUD */}
@@ -782,19 +789,21 @@ export default function EkoEmpireGame() {
                       </p>
                     </div>
                     <button
-                      onClick={() => {
-                        if (owned) {
-                          setEquippedCar(ride.id);
-                          setCarColor(ride.color);
-                          showToast(`Equipped ${ride.name}!`);
-                        } else if (cash >= ride.price) {
-                          setCash((c) => c - ride.price);
-                          setOwnedCars((prev) => [...prev, ride.id]);
-                          setEquippedCar(ride.id);
-                          setCarColor(ride.color);
-                          showToast(`Bought & equipped ${ride.name}!`);
-                        }
-                      }}
+onClick={() => {
+  if (owned) {
+    setEquippedCar(ride.id);
+    setCarColor(ride.color);
+    setCarModelUrl(ride.modelUrl);
+    showToast(`Equipped ${ride.name}!`);
+  } else if (cash >= ride.price) {
+    setCash((c) => c - ride.price);
+    setOwnedCars((prev) => [...prev, ride.id]);
+    setEquippedCar(ride.id);
+    setCarColor(ride.color);
+    setCarModelUrl(ride.modelUrl);
+    showToast(`Bought & equipped ${ride.name}!`);
+  }
+}}
                       disabled={active || (!owned && cash < ride.price)}
                       className="bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs cursor-pointer"
                     >
