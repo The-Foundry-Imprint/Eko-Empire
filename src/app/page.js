@@ -1,8 +1,3 @@
-'use client';
-
-import React, { useState, useEffect, useRef } from 'react';
-import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
-import { supabase } from '../lib/supabase';
 import {
   Flame,
   Landmark,
@@ -17,9 +12,9 @@ import {
   MoveHorizontal,
   Car,
   Copy,
-  CheckCircle2,
+  Check,
   Clock,
-  CloudCheck,
+  RefreshCw,
 } from 'lucide-react';
 
 const TRIVIA_QUESTIONS = [
