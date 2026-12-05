@@ -1,3 +1,8 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
+import { supabase } from '../lib/supabase';
 import {
   Flame,
   Landmark,
@@ -16,6 +21,8 @@ import {
   Clock,
   RefreshCw,
 } from 'lucide-react';
+
+export const dynamic = 'force-dynamic';
 
 const TRIVIA_QUESTIONS = [
   {
@@ -465,7 +472,7 @@ export default function EkoEmpireGame() {
             <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded-md">+ BUY</span>
           </button>
           <span className="hidden md:flex items-center gap-1 text-[10px] text-slate-400 pl-1">
-            <CloudCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <RefreshCw className="w-3.5 h-3.5 text-emerald-400"/>
             {syncStatus}
           </span>
         </div>
@@ -991,7 +998,7 @@ export default function EkoEmpireGame() {
                     onClick={confirmTransferSent}
                     className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" /> I Have Made the Transfer
+                   <Check className="w-4 h-4"/> I Have Made the Transfer
                   </button>
                 </div>
               </div>
