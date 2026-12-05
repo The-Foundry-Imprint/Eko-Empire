@@ -248,6 +248,30 @@ function PlayerCar({
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
 }) {
+  // ... keep your existing useRef, useEffect, and useFrame code ...
+
+  return (
+    <group ref={carRef} position={[0, 0, 6]}>
+      <Text
+        position={[0, 2.8, 0]}
+        rotation={[0, Math.PI, 0]}
+        fontSize={0.58}
+        color="#ffffff"
+        anchorX="center"
+        outlineWidth={0.05}
+        outlineColor="#000000"
+      >
+        {playerName}
+      </Text>
+      <PolyModel
+        url={carModelUrl}
+        scale={1.2}
+        fallbackColor={carColor}
+        fallbackSize={[2.1, 1.1, 4.2]}
+      />
+    </group>
+  );
+}
   const carRef = useRef(null);
   const velocity = useRef(0);
   const rotationY = useRef(0);
@@ -454,10 +478,11 @@ export function CityCanvas({
               fallbackColor={item.color}
               fallbackSize={item.fallbackSize}
             />
-
-            {/* Landmark Title Floating Above Building */}
+            
+{/* Landmark Title Floating Above Building */}
             <Text
               position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+              rotation={[0, Math.PI, 0]}
               fontSize={0.72}
               color="#ffffff"
               anchorX="center"
@@ -476,6 +501,7 @@ export function CityCanvas({
                 </mesh>
                 <Text
                   position={[0, 1.35, 0]}
+                  rotation={[0, Math.PI, 0]}
                   fontSize={0.55}
                   color={item.color}
                   anchorX="center"
