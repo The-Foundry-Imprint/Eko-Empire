@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { CityCanvas } from '../components/CityCanvas';
+import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
 import {
   Flame,
   Landmark,
@@ -14,6 +14,13 @@ import {
   Smartphone,
   Compass,
   MoveHorizontal,
+  MapPin,
+  Car,
+  Store,
+  Music,
+  Palmtree,
+  TrainFront,
+  Building2,
 } from 'lucide-react';
 
 const TRIVIA_QUESTIONS = [
@@ -34,6 +41,12 @@ const TRIVIA_QUESTIONS = [
   },
 ];
 
+const CAR_PARK_RIDES = [
+  { id: 'danfo', name: 'Yellow Danfo Hustler', color: '#eab308', price: 0 },
+  { id: 'dispatch', name: 'Gidi Executive Sedan', color: '#38bdf8', price: 40000 },
+  { id: 'lekki_suv', name: 'Lekki Boss SUV', color: '#f97316', price: 120000 },
+];
+
 function VirtualSteeringWheel({ steerValue, onSteerChange }) {
   const wheelRef = useRef(null);
   const dragging = useRef(false);
@@ -43,7 +56,6 @@ function VirtualSteeringWheel({ steerValue, onSteerChange }) {
     const dx = clientX - center.current.x;
     const dy = clientY - center.current.y;
     const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-    // Map horizontal pull/tilt into -1..1 steering
     const normalized = Math.max(-1, Math.min(1, dx / 45));
     onSteerChange(Math.abs(normalized) < 0.08 ? 0 : normalized);
     if (wheelRef.current) {
@@ -103,6 +115,11 @@ export default function EkoEmpireGame() {
   const [playerName] = useState(() => `Chief_${Math.floor(100 + Math.random() * 900)}`);
   const [activeZone, setActiveZone] = useState('none');
   const [bumpAlert, setBumpAlert] = useState(false);
+  const [statusToast, setStatusToast] = useState('');
+
+  // Vehicle customization from Car Park
+  const [carColor, setCarColor] = useState('#eab308');
+  const [ownedCars, setOwnedCars] = useState(['danfo']);
 
   // 'arrows' | 'wheel' | 'tilt'
   const [controlMode, setControlMode] = useState('arrows');
@@ -129,6 +146,11 @@ export default function EkoEmpireGame() {
     steer: 0,
   });
 
+  const showToast = (msg) => {
+    setStatusToast(msg);
+    setTimeout(() => setStatusToast(''), 2600);
+  };
+
   const triggerCollisionFeedback = () => {
     setBumpAlert(true);
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -137,7 +159,6 @@ export default function EkoEmpireGame() {
     setTimeout(() => setBumpAlert(false), 260);
   };
 
-  // Device Tilt (Gyroscope / Accelerometer) listener
   useEffect(() => {
     if (controlMode !== 'tilt' || !tiltEnabled) return;
 
@@ -146,7 +167,6 @@ export default function EkoEmpireGame() {
         typeof window !== 'undefined' &&
         window.matchMedia('(orientation: landscape)').matches;
 
-      // In landscape mode, beta is tilt left/right; in portrait mode, gamma is tilt left/right
       const rawTilt = isLandscape ? event.beta || 0 : event.gamma || 0;
       const clamped = Math.max(-25, Math.min(25, rawTilt));
       const normalized = Math.abs(clamped) < 3 ? 0 : clamped / 25;
@@ -201,7 +221,7 @@ export default function EkoEmpireGame() {
       setDuelActive(false);
       const reward = duelScore * 2500;
       setCash((c) => c + reward);
-      alert(`Time up! You scored ${duelScore} pts and won ₦${reward.toLocaleString()}!`);
+      showToast(`Duel finished! +₦${reward.toLocaleString()} added to cash.`);
       return;
     }
     const t = setTimeout(() => setDuelTimer((s) => s - 1), 1000);
@@ -216,22 +236,31 @@ export default function EkoEmpireGame() {
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
+  const currentLandmark = LAGOS_LANDMARKS.find((l) => l.id === activeZone);
+  const isDuelZone = activeZone === 'duel' || activeZone === 'game_spot' || activeZone === 'club';
+
   return (
     <main className="relative w-screen h-[100dvh] overflow-hidden select-none font-sans text-white bg-slate-950">
-      {/* Collision Flash Border */}
       {bumpAlert && (
-        <div className="absolute inset-0 border-4 border-rose-500/80 pointer-events-none z-10 transition-opacity" />
+        <div className="absolute inset-0 border-4 border-rose-500/80 pointer-events-none z-10" />
       )}
 
-      {/* 3D World */}
+      {statusToast && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-emerald-400/60 text-emerald-300 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-2xl z-30">
+          {statusToast}
+        </div>
+      )}
+
+      {/* 3D LAGOS CITY */}
       <CityCanvas
         playerName={playerName}
         onEnterZone={(z) => setActiveZone(z)}
         controls={controls}
         onCollisionBump={triggerCollisionFeedback}
+        carColor={carColor}
       />
 
-      {/* TOP HUD: Compact & Landscape-Friendly */}
+      {/* TOP HUD */}
       <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
         <div className="flex items-center gap-2 sm:gap-3 bg-slate-900/85 backdrop-blur-md border border-slate-700 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl pointer-events-auto shadow-xl">
           <div>
@@ -255,14 +284,12 @@ export default function EkoEmpireGame() {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          {/* Mobile Control Mode Switcher */}
           <div className="flex items-center bg-slate-900/85 border border-slate-700 rounded-xl p-1 text-[11px] font-bold">
             <button
               onClick={() => selectControlMode('arrows')}
               className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer ${
                 controlMode === 'arrows' ? 'bg-sky-500 text-slate-950' : 'text-slate-300'
               }`}
-              title="Arrow Buttons"
             >
               <MoveHorizontal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Arrows</span>
@@ -272,7 +299,6 @@ export default function EkoEmpireGame() {
               className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer ${
                 controlMode === 'wheel' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'
               }`}
-              title="Steering Wheel"
             >
               <Compass className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Wheel</span>
@@ -282,7 +308,6 @@ export default function EkoEmpireGame() {
               className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer ${
                 controlMode === 'tilt' ? 'bg-emerald-400 text-slate-950' : 'text-slate-300'
               }`}
-              title="Tilt Phone"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tilt</span>
@@ -304,13 +329,12 @@ export default function EkoEmpireGame() {
         </div>
       </div>
 
-      {/* BOTTOM CONTROLS: Desktop Hint + Mobile Arrows / Wheel / Tilt */}
+      {/* BOTTOM CONTROLS */}
       <div className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 flex items-end justify-between gap-3 pointer-events-none z-10">
         <div className="hidden lg:block bg-slate-900/80 backdrop-blur-md border border-slate-700/70 px-4 py-2.5 rounded-xl text-xs text-slate-300">
-          Drive with <span className="font-bold text-white">W A S D</span> or <span className="font-bold text-white">Arrow Keys</span> • Rotate phone for <span className="font-bold text-amber-400">Landscape</span> • Collisions block buildings!
+          Drive with <span className="font-bold text-white">W A S D</span> or <span className="font-bold text-white">Arrows</span> to Markets, Car Parks, Hotels, Resorts, Stations, Mosques, Churches & Game Spots!
         </div>
 
-        {/* LEFT SIDE: Arrows, Steering Wheel, or Tilt Status */}
         <div className="flex items-center gap-2 pointer-events-auto">
           {controlMode === 'arrows' && (
             <>
@@ -350,7 +374,6 @@ export default function EkoEmpireGame() {
           )}
         </div>
 
-        {/* RIGHT SIDE: Gas & Reverse Pedals */}
         <div className="flex gap-2 pointer-events-auto">
           <button
             onPointerDown={() => setControls((c) => ({ ...c, backward: true }))}
@@ -446,7 +469,7 @@ export default function EkoEmpireGame() {
               </button>
             </div>
             <p className="text-sm text-slate-300 mb-4">
-              Lock your hustle money in the Safe Vault (+5% daily interest) so street events never touch your savings.
+              Lock your hustle money in the Safe Vault so street events never touch your savings.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -474,13 +497,14 @@ export default function EkoEmpireGame() {
         </div>
       )}
 
-      {/* 1V1 DUEL MODAL */}
-      {activeZone === 'duel' && (
+      {/* 1V1 DUEL / GAME SPOT / CLUB MODAL */}
+      {isDuelZone && (
         <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-rose-400">
-                <Swords className="w-5 h-5 sm:w-6 sm:h-6" /> 60s Naija & Afrobeats Duel
+                <Swords className="w-5 h-5 sm:w-6 sm:h-6" />{' '}
+                {currentLandmark ? currentLandmark.name : '60s Naija & Afrobeats Duel'}
               </h2>
               <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
                 <X className="w-5 h-5" />
@@ -490,7 +514,7 @@ export default function EkoEmpireGame() {
             {!duelActive ? (
               <div className="space-y-3">
                 <p className="text-sm text-slate-300">
-                  Answer rapid-fire Lagos & Afrobeats questions in 60 seconds, then send your link on WhatsApp to challenge friends!
+                  Play a 60-second Lagos & Afrobeats duel here or challenge a friend on WhatsApp!
                 </p>
                 <button
                   onClick={() => {
@@ -501,7 +525,7 @@ export default function EkoEmpireGame() {
                   }}
                   className="w-full bg-rose-600 hover:bg-rose-500 font-extrabold py-3 rounded-2xl cursor-pointer"
                 >
-                  START 60s SOLO / RANKED RUN
+                  START 60s DUEL RUN
                 </button>
                 <button
                   onClick={shareWhatsAppDuel}
@@ -539,6 +563,113 @@ export default function EkoEmpireGame() {
         </div>
       )}
 
+      {/* CAR PARK MODAL */}
+      {activeZone === 'car_park' && (
+        <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-amber-400">
+                <Car className="w-5 h-5 sm:w-6 sm:h-6" /> Oshodi Motor Park
+              </h2>
+              <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              {CAR_PARK_RIDES.map((ride) => {
+                const owned = ownedCars.includes(ride.id);
+                return (
+                  <div key={ride.id} className="bg-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-sm">{ride.name}</p>
+                      <p className="text-xs text-slate-400">{owned ? 'Owned' : `Price: ₦${ride.price.toLocaleString()}`}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (owned) {
+                          setCarColor(ride.color);
+                          showToast(`Switched to ${ride.name}!`);
+                        } else if (cash >= ride.price) {
+                          setCash((c) => c - ride.price);
+                          setOwnedCars((prev) => [...prev, ride.id]);
+                          setCarColor(ride.color);
+                          showToast(`Bought & equipped ${ride.name}!`);
+                        }
+                      }}
+                      disabled={!owned && cash < ride.price}
+                      className="bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs cursor-pointer"
+                    >
+                      {owned ? 'Equip' : 'Buy'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MARKET / STATION / HOTEL / RESORT / MOSQUE / CHURCH MODAL */}
+      {currentLandmark &&
+        ['market', 'station', 'hotel', 'resort', 'mosque', 'church'].includes(activeZone) && (
+          <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
+            <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
+              <div className="flex justify-between items-center mb-3">
+                <div>
+                  <span className="text-[11px] uppercase tracking-wider font-bold text-amber-400">
+                    {currentLandmark.category}
+                  </span>
+                  <h2 className="text-lg sm:text-xl font-extrabold">{currentLandmark.name}</h2>
+                </div>
+                <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-sm text-slate-300 mb-4">
+                {activeZone === 'market' && 'Flip market goods in Balogun & Ikeja Market for quick hustle cash.'}
+                {activeZone === 'station' && 'Refuel, run transit routes, and grab a quick station payout.'}
+                {activeZone === 'hotel' && 'Check into VI Grand Hotel to recharge your energy and boost your status.'}
+                {activeZone === 'resort' && 'Relax by Lekki Beach & Lagoon Resort and earn coastal VIP bonuses.'}
+                {activeZone === 'mosque' && 'Pause at Lagos Central Mosque for calm reflection and community peace.'}
+                {activeZone === 'church' && 'Visit Lagos Grace Cathedral for peaceful reflection and community fellowship.'}
+              </p>
+
+              <div className="flex gap-2.5">
+                {['market', 'station', 'hotel', 'resort'].includes(activeZone) && (
+                  <button
+                    onClick={() => {
+                      const payout =
+                        activeZone === 'market'
+                          ? 12000
+                          : activeZone === 'station'
+                          ? 9000
+                          : activeZone === 'resort'
+                          ? 15000
+                          : 8000;
+                      setCash((c) => c + payout);
+                      showToast(`Earned +₦${payout.toLocaleString()} at ${currentLandmark.name}!`);
+                      setActiveZone('none');
+                    }}
+                    className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm cursor-pointer"
+                  >
+                    Hustle & Collect Cash
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    showToast(`Checked into ${currentLandmark.name}.`);
+                    setActiveZone('none');
+                  }}
+                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl text-sm cursor-pointer"
+                >
+                  Stay / Visit
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       {/* TOP-UP STORE MODAL */}
       {activeZone === 'store' && (
         <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
@@ -566,7 +697,7 @@ export default function EkoEmpireGame() {
                     onClick={() => {
                       setGems((g) => g + pack.gems);
                       setCash((c) => c + pack.cashBonus);
-                      alert(`Credited ${pack.name}!`);
+                      showToast(`Credited ${pack.name}!`);
                     }}
                     className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
                   >
