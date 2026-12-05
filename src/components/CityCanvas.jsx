@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, ContactShadows, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -238,6 +238,7 @@ function resolveLandmarkCollisions(pos, radius = 1.55) {
 
   return collided;
 }
+
 function PlayerCar({
   playerName,
   onEnterZone,
@@ -250,14 +251,20 @@ function PlayerCar({
   const carRef = useRef();
   const speedRef = useRef(0);
   const headingRef = useRef(0);
+  const lastZoneRef = useRef('none');
   const lastBroadcastRef = useRef(0);
+  const bumpCooldownRef = useRef(0);
   const camTargetVec = useMemo(() => new THREE.Vector3(), []);
+  const lookAtVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, rawDelta) => {
     const car = carRef.current;
     if (!car) return;
 
     const dt = Math.min(rawDelta, 0.05);
+    if (bumpCooldownRef.current > 0) {
+      bumpCooldownRef.current = Math.max(0, bumpCooldownRef.current - dt);
+    }
 
     const throttle = controls?.gas ? 1 : controls?.rev ? -0.65 : 0;
     const steerInput = (controls?.left ? 1 : 0) - (controls?.right ? 1 : 0);
@@ -286,7 +293,7 @@ function PlayerCar({
     const forwardX = Math.sin(headingRef.current);
     const forwardZ = Math.cos(headingRef.current);
 
-    const bound = 85;
+    const bound = 62;
     car.position.x = THREE.MathUtils.clamp(
       car.position.x + forwardX * speedRef.current * dt,
       -bound,
@@ -297,8 +304,19 @@ function PlayerCar({
       -bound,
       bound
     );
+
+    const hitBuilding = resolveLandmarkCollisions(car.position, 1.55);
+    if (hitBuilding) {
+      speedRef.current *= -0.25;
+      if (bumpCooldownRef.current <= 0) {
+        bumpCooldownRef.current = 0.6;
+        onCollisionBump?.();
+      }
+    }
+
     car.rotation.y = headingRef.current;
 
+    // Chase camera behind car
     const camDist = 11;
     const camHeight = 6.5;
     const desiredCamX = car.position.x - Math.sin(headingRef.current) * camDist;
@@ -306,8 +324,28 @@ function PlayerCar({
 
     camTargetVec.set(desiredCamX, car.position.y + camHeight, desiredCamZ);
     state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
-    state.camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z);
 
+    lookAtVec.set(car.position.x, car.position.y + 1.2, car.position.z);
+    state.camera.lookAt(lookAtVec);
+
+    // Check drive-in zones
+    let currentZone = 'none';
+    for (const item of LAGOS_LANDMARKS) {
+      if (!item.zonePos) continue;
+      const dx = car.position.x - item.zonePos[0];
+      const dz = car.position.z - item.zonePos[2];
+      if (Math.hypot(dx, dz) < 4.2) {
+        currentZone = item.id;
+        break;
+      }
+    }
+
+    if (currentZone !== lastZoneRef.current) {
+      lastZoneRef.current = currentZone;
+      onEnterZone?.(currentZone);
+    }
+
+    // Broadcast player position ~10 times per second
     const now = state.clock.elapsedTime;
     if (now - lastBroadcastRef.current > 0.1) {
       lastBroadcastRef.current = now;
@@ -361,6 +399,7 @@ export function CityCanvas({
 
     channel
       .on('broadcast', { event: 'player-move' }, ({ payload }) => {
+        if (!payload?.name) return;
         setOtherPlayers((prev) => ({
           ...prev,
           [payload.name]: payload,
@@ -374,7 +413,7 @@ export function CityCanvas({
     };
   }, []);
 
-  const handleBroadcast = (x, z, rotY) => {
+  const handleBroadcast = ({ x, z, rotY }) => {
     channelRef.current?.send({
       type: 'broadcast',
       event: 'player-move',
@@ -411,11 +450,10 @@ export function CityCanvas({
               fallbackColor={item.color}
               fallbackSize={item.fallbackSize}
             />
-            
-{/* Landmark Title Floating Above Building */}
+
+            {/* Landmark Title Floating Above Building */}
             <Text
               position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
-              rotation={[0, Math.PI, 0]}
               fontSize={0.72}
               color="#ffffff"
               anchorX="center"
@@ -434,7 +472,6 @@ export function CityCanvas({
                 </mesh>
                 <Text
                   position={[0, 1.35, 0]}
-                  rotation={[0, Math.PI, 0]}
                   fontSize={0.55}
                   color={item.color}
                   anchorX="center"
