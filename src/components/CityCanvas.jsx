@@ -24,7 +24,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2,
     halfW: 4.5,
     halfD: 4.0,
-    color: '#f97316',
+    color: '#fb923c',
     fallbackSize: [7.5, 5, 6.5],
   },
   {
@@ -37,7 +37,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2,
     halfW: 4.8,
     halfD: 4.5,
-    color: '#10b981',
+    color: '#34d399',
     fallbackSize: [8, 9, 7.5],
   },
 
@@ -52,7 +52,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 6.2,
     halfD: 5.0,
-    color: '#f59e0b',
+    color: '#fbbf24',
     fallbackSize: [11, 4.5, 9],
   },
   {
@@ -65,7 +65,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 6.2,
     halfD: 4.8,
-    color: '#eab308',
+    color: '#facc15',
     fallbackSize: [11, 3.2, 8.5],
   },
 
@@ -80,7 +80,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 6.5,
     halfD: 4.5,
-    color: '#38bdf8',
+    color: '#7dd3fc',
     fallbackSize: [12, 5, 8],
   },
   {
@@ -93,7 +93,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2,
     halfW: 4.6,
     halfD: 4.2,
-    color: '#a855f7',
+    color: '#c084fc',
     fallbackSize: [8, 5.5, 7],
   },
 
@@ -108,7 +108,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.4,
     halfW: 5.5,
     halfD: 5.5,
-    color: '#ec4899',
+    color: '#f472b6',
     fallbackSize: [9.5, 13, 9.5],
   },
   {
@@ -121,7 +121,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.4,
     halfW: 6.5,
     halfD: 5.5,
-    color: '#14b8a6',
+    color: '#2dd4bf',
     fallbackSize: [11.5, 5.5, 9.5],
   },
   {
@@ -134,7 +134,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.1,
     halfW: 5.0,
     halfD: 4.6,
-    color: '#f43f5e',
+    color: '#fb7185',
     fallbackSize: [9, 6, 8],
   },
 
@@ -149,7 +149,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 5.5,
     halfD: 5.2,
-    color: '#22c55e',
+    color: '#4ade80',
     fallbackSize: [9.5, 8, 9],
   },
   {
@@ -162,7 +162,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 5.2,
     halfD: 5.8,
-    color: '#60a5fa',
+    color: '#93c5fd',
     fallbackSize: [9, 9.5, 10.5],
   },
 
@@ -177,7 +177,7 @@ export const LAGOS_LANDMARKS = [
     scale: 2.5,
     halfW: 4.8,
     halfD: 4.8,
-    color: '#3b82f6',
+    color: '#60a5fa',
     fallbackSize: [8, 16, 8],
   },
   {
@@ -190,9 +190,19 @@ export const LAGOS_LANDMARKS = [
     scale: 2.5,
     halfW: 4.8,
     halfD: 4.8,
-    color: '#6366f1',
+    color: '#818cf8',
     fallbackSize: [8, 14, 8],
   },
+];
+
+// Gentle green islands & park strips to soften the grid blocks
+const GREENERY_PLOTS = [
+  { pos: [-9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [-30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
 ];
 
 function resolveLandmarkCollisions(pos, radius = 1.55) {
@@ -238,12 +248,14 @@ function resolveLandmarkCollisions(pos, radius = 1.55) {
 
   return collided;
 }
+
 function moveTowards(current, target, maxDelta) {
   if (Math.abs(target - current) <= maxDelta) {
     return target;
   }
   return current + Math.sign(target - current) * maxDelta;
 }
+
 function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
   const textRef = useRef();
 
@@ -261,12 +273,13 @@ function BillboardText({ position, fontSize, color, outlineWidth = 0.05, childre
       color={color}
       anchorX="center"
       outlineWidth={outlineWidth}
-      outlineColor="#000000"
+      outlineColor="#0b1320"
     >
       {children}
     </Text>
   );
 }
+
 function PlayerCar({
   playerName,
   onEnterZone,
@@ -421,10 +434,10 @@ function PlayerCar({
         ref={nameTextRef}
         position={[0, 2.8, 0]}
         fontSize={0.58}
-        color="#ffffff"
+        color="#f8fafc"
         anchorX="center"
         outlineWidth={0.05}
-        outlineColor="#000000"
+        outlineColor="#0b1320"
       >
         {playerName}
       </Text>
@@ -483,21 +496,53 @@ export function CityCanvas({
   return (
     <div className="w-full h-full">
       <Canvas shadows camera={{ position: [0, 12, 22], fov: 50 }}>
-        <color attach="background" args={['#0f172a']} />
-        <fog attach="fog" args={['#0f172a', 42, 115]} />
+        {/* Soothing Coastal Twilight Sky & Warm Horizon Fog */}
+        <color attach="background" args={['#1b263b']} />
+        <fog attach="fog" args={['#243447', 52, 145]} />
 
-        <ambientLight intensity={0.7} />
-        <directionalLight position={[30, 45, 25]} intensity={1.45} castShadow />
+        {/* Balanced Daylight-Twilight Lighting */}
+        <hemisphereLight args={['#bae6fd', '#2f3e46', 0.65]} />
+        <ambientLight intensity={0.55} color="#fff7ed" />
+        <directionalLight
+          position={[32, 48, 26]}
+          intensity={1.35}
+          color="#ffedd5"
+          castShadow
+        />
         <Environment preset="city" />
 
-        {/* Lagos District Ground */}
+        {/* Soothing District Base Ground */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[140, 140]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.85} />
+          <planeGeometry args={[180, 180]} />
+          <meshStandardMaterial color="#273542" roughness={0.9} />
         </mesh>
 
-        {/* Street Grid */}
-        <gridHelper args={[124, 24, '#334155', '#334155']} position={[0, 0.01, 0]} />
+        {/* Main Paved Avenues (North-South & East-West) */}
+        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[10, 132]} />
+          <meshStandardMaterial color="#1f2733" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[132, 10]} />
+          <meshStandardMaterial color="#1f2733" roughness={0.85} />
+        </mesh>
+
+        {/* Subtle Road Grid & Calm Street Lines */}
+        <gridHelper args={[128, 16, '#475569', '#334155']} position={[0, 0.01, 0]} />
+
+        {/* Soft Greenery & Median Plots */}
+        {GREENERY_PLOTS.map((plot, idx) => (
+          <mesh key={idx} position={plot.pos} receiveShadow>
+            <boxGeometry args={plot.size} />
+            <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+          </mesh>
+        ))}
+
+        {/* Calm Lagos Lagoon Edge Along the South Horizon */}
+        <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[180, 26]} />
+          <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
+        </mesh>
 
         {/* All Lagos Landmarks + Drive-In Zones */}
         {LAGOS_LANDMARKS.map((item) => (
@@ -511,14 +556,14 @@ export function CityCanvas({
             />
 
             {/* Landmark Title Floating Above Building */}
-<BillboardText
-  position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
-  fontSize={0.72}
-  color="#ffffff"
-  outlineWidth={0.05}
->
-  {`${item.category}: ${item.name}`}
-</BillboardText>
+            <BillboardText
+              position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+              fontSize={0.68}
+              color="#f8fafc"
+              outlineWidth={0.05}
+            >
+              {`${item.category}: ${item.name}`}
+            </BillboardText>
 
             {/* Glowing Drive-In Ring */}
             {item.zonePos && (
@@ -527,14 +572,14 @@ export function CityCanvas({
                   <ringGeometry args={[2.9, 3.6, 32]} />
                   <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
                 </mesh>
-<BillboardText
-  position={[0, 1.35, 0]}
-  fontSize={0.55}
-  color={item.color}
-  outlineWidth={0.04}
->
-  {item.name.toUpperCase()}
-</BillboardText>
+                <BillboardText
+                  position={[0, 1.35, 0]}
+                  fontSize={0.52}
+                  color={item.color}
+                  outlineWidth={0.04}
+                >
+                  {item.name.toUpperCase()}
+                </BillboardText>
               </group>
             )}
           </group>
@@ -554,9 +599,9 @@ export function CityCanvas({
         {/* Other Live Multiplayer Cars */}
         {Object.values(otherPlayers).map((p) => (
           <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
-            <Text position={[0, 2.8, 0]} fontSize={0.5} color="#38bdf8" anchorX="center">
+            <BillboardText position={[0, 2.8, 0]} fontSize={0.5} color="#7dd3fc" outlineWidth={0.04}>
               {p.name}
-            </Text>
+            </BillboardText>
             <PolyModel
               url="/models/player-car.glb"
               scale={1.2}
@@ -566,7 +611,7 @@ export function CityCanvas({
           </group>
         ))}
 
-        <ContactShadows position={[0, 0.02, 0]} opacity={0.4} scale={80} blur={2} />
+        <ContactShadows position={[0, 0.02, 0]} opacity={0.35} scale={90} blur={2.2} />
       </Canvas>
     </div>
   );
