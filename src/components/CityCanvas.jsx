@@ -238,7 +238,12 @@ function resolveLandmarkCollisions(pos, radius = 1.55) {
 
   return collided;
 }
-
+function moveTowards(current, target, maxDelta) {
+  if (Math.abs(target - current) <= maxDelta) {
+    return target;
+  }
+  return current + Math.sign(target - current) * maxDelta;
+}
 function PlayerCar({
   playerName,
   onEnterZone,
@@ -282,7 +287,7 @@ function PlayerCar({
       speedRef.current += throttle * rate * dt;
       speedRef.current = THREE.MathUtils.clamp(speedRef.current, -12, maxSpeed);
     } else {
-      speedRef.current = THREE.MathUtils.moveTowards(speedRef.current, 0, drag * dt);
+      speedRef.current = moveTowards(speedRef.current, 0, drag * dt);
     }
 
     if (Math.abs(speedRef.current) > 0.15 && steerInput !== 0) {
