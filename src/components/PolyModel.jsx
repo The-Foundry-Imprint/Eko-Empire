@@ -32,7 +32,6 @@ function LoadedGlbModel({ url, scale = 1 }) {
   const normalizedScene = useMemo(() => {
     const cloned = scene.clone(true);
 
-    // Compute bounding box of the raw model
     const box = new THREE.Box3().setFromObject(cloned);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
@@ -40,13 +39,10 @@ function LoadedGlbModel({ url, scale = 1 }) {
     box.getCenter(center);
 
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-
-    // Normalize largest dimension to ~3.2 units so tiny/huge PolyPizza models are visible
     const autoScale = (3.2 / maxDim) * scale;
 
     cloned.scale.setScalar(autoScale);
 
-    // Recalculate box after scaling and place bottom at y = 0, centered on X/Z
     const scaledBox = new THREE.Box3().setFromObject(cloned);
     const scaledCenter = new THREE.Vector3();
     scaledBox.getCenter(scaledCenter);
@@ -54,6 +50,9 @@ function LoadedGlbModel({ url, scale = 1 }) {
     cloned.position.x -= scaledCenter.x;
     cloned.position.z -= scaledCenter.z;
     cloned.position.y -= scaledBox.min.y;
+
+    // Face forward away from chase camera
+    cloned.rotation.y = Math.PI;
 
     cloned.traverse((child) => {
       if (child.isMesh) {
