@@ -250,18 +250,14 @@ function PlayerCar({
   const carRef = useRef();
   const speedRef = useRef(0);
   const headingRef = useRef(0);
-  const lastZoneRef = useRef('none');
   const lastBroadcastRef = useRef(0);
-  const bumpCooldownRef = useRef(0);
+  const camTargetVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, rawDelta) => {
     const car = carRef.current;
     if (!car) return;
 
     const dt = Math.min(rawDelta, 0.05);
-    if (bumpCooldownRef.current > 0) {
-      bumpCooldownRef.current -= dt;
-    }
 
     const throttle = controls?.gas ? 1 : controls?.rev ? -0.65 : 0;
     const steerInput = (controls?.left ? 1 : 0) - (controls?.right ? 1 : 0);
@@ -290,48 +286,28 @@ function PlayerCar({
     const forwardX = Math.sin(headingRef.current);
     const forwardZ = Math.cos(headingRef.current);
 
-    let nextX = car.position.x + forwardX * speedRef.current * dt;
-    let nextZ = car.position.z + forwardZ * speedRef.current * dt;
-
-    // World boundary clamp
     const bound = 85;
-    nextX = THREE.MathUtils.clamp(nextX, -bound, bound);
-    nextZ = THREE.MathUtils.clamp(nextZ, -bound, bound);
-
-    car.position.x = nextX;
-    car.position.z = nextZ;
+    car.position.x = THREE.MathUtils.clamp(
+      car.position.x + forwardX * speedRef.current * dt,
+      -bound,
+      bound
+    );
+    car.position.z = THREE.MathUtils.clamp(
+      car.position.z + forwardZ * speedRef.current * dt,
+      -bound,
+      bound
+    );
     car.rotation.y = headingRef.current;
 
-    // Chase camera behind car
     const camDist = 11;
     const camHeight = 6.5;
     const desiredCamX = car.position.x - Math.sin(headingRef.current) * camDist;
     const desiredCamZ = car.position.z - Math.cos(headingRef.current) * camDist;
 
-    state.camera.position.lerp(
-      new THREE.Vector3(desiredCamX, car.position.y + camHeight, desiredCamZ),
-      1 - Math.exp(-8 * dt)
-    );
+    camTargetVec.set(desiredCamX, car.position.y + camHeight, desiredCamZ);
+    state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
     state.camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z);
 
-    // Zone trigger check
-    let currentZone = 'none';
-    for (const item of LANDMARKS) {
-      if (!item.zonePos) continue;
-      const dx = car.position.x - item.zonePos[0];
-      const dz = car.position.z - item.zonePos[2];
-      if (Math.hypot(dx, dz) < 4.2) {
-        currentZone = item.zoneId;
-        break;
-      }
-    }
-
-    if (currentZone !== lastZoneRef.current) {
-      lastZoneRef.current = currentZone;
-      onEnterZone?.(currentZone);
-    }
-
-    // Position broadcast (~10x/sec)
     const now = state.clock.elapsedTime;
     if (now - lastBroadcastRef.current > 0.1) {
       lastBroadcastRef.current = now;
