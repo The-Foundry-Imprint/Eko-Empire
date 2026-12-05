@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
+import { supabase } from '../lib/supabase';
 import {
   Flame,
   Landmark,
@@ -14,13 +15,11 @@ import {
   Smartphone,
   Compass,
   MoveHorizontal,
-  MapPin,
   Car,
-  Store,
-  Music,
-  Palmtree,
-  TrainFront,
-  Building2,
+  Copy,
+  CheckCircle2,
+  Clock,
+  CloudCheck,
 } from 'lucide-react';
 
 const TRIVIA_QUESTIONS = [
@@ -46,6 +45,50 @@ const CAR_PARK_RIDES = [
   { id: 'dispatch', name: 'Gidi Executive Sedan', color: '#38bdf8', price: 40000 },
   { id: 'lekki_suv', name: 'Lekki Boss SUV', color: '#f97316', price: 120000 },
 ];
+
+const TOPUP_PACKS = [
+  {
+    id: 'starter',
+    name: 'Starter Hustler Pack',
+    bonus: '+50 Gems & ₦100,000 Cash',
+    ngnPrice: 1000,
+    usdPrice: 1,
+    gems: 50,
+    cashBonus: 100000,
+  },
+  {
+    id: 'lekki',
+    name: 'Lekki Big Boy Pack',
+    bonus: '+250 Gems & ₦750,000 Cash',
+    ngnPrice: 4500,
+    usdPrice: 3.5,
+    gems: 250,
+    cashBonus: 750000,
+  },
+  {
+    id: 'billionaire',
+    name: 'Billionaire Empire Pack',
+    bonus: '+1,000 Gems & ₦5,000,000 Cash',
+    ngnPrice: 15000,
+    usdPrice: 10,
+    gems: 1000,
+    cashBonus: 5000000,
+  },
+];
+
+// Update with your exact GTBank (NGN) & Grey (USD) payout account details
+const PAYOUT_ACCOUNTS = {
+  NGN: {
+    bankName: 'GTBank (Guaranty Trust Bank)',
+    accountName: 'Eko Empire Gaming',
+    accountNumber: '0123456789',
+  },
+  USD: {
+    bankName: 'Grey (Lead Bank / Community Federal Savings)',
+    accountName: 'Eko Empire Gaming',
+    accountNumber: '8392019482',
+  },
+};
 
 function VirtualSteeringWheel({ steerValue, onSteerChange }) {
   const wheelRef = useRef(null);
@@ -112,16 +155,19 @@ function VirtualSteeringWheel({ steerValue, onSteerChange }) {
 }
 
 export default function EkoEmpireGame() {
-  const [playerName] = useState(() => `Chief_${Math.floor(100 + Math.random() * 900)}`);
+  const [playerId, setPlayerId] = useState('');
+  const [playerName, setPlayerName] = useState('Chief_Eko');
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('Synced');
+
   const [activeZone, setActiveZone] = useState('none');
   const [bumpAlert, setBumpAlert] = useState(false);
   const [statusToast, setStatusToast] = useState('');
 
-  // Vehicle customization from Car Park
+  const [equippedCar, setEquippedCar] = useState('danfo');
   const [carColor, setCarColor] = useState('#eab308');
   const [ownedCars, setOwnedCars] = useState(['danfo']);
 
-  // 'arrows' | 'wheel' | 'tilt'
   const [controlMode, setControlMode] = useState('arrows');
   const [tiltEnabled, setTiltEnabled] = useState(false);
 
@@ -132,6 +178,12 @@ export default function EkoEmpireGame() {
   const [suyaLevel, setSuyaLevel] = useState(1);
   const [logisticsLevel, setLogisticsLevel] = useState(0);
   const [uncollectedProfit, setUncollectedProfit] = useState(0);
+
+  // Top-Up Store & Manual Payment Verification State
+  const [payCurrency, setPayCurrency] = useState('NGN');
+  const [selectedPack, setSelectedPack] = useState(null);
+  const [activeOrder, setActiveOrder] = useState(null);
+  const [orderSecondsLeft, setOrderSecondsLeft] = useState(1800); // 30-min countdown
 
   const [duelActive, setDuelActive] = useState(false);
   const [duelTimer, setDuelTimer] = useState(60);
@@ -148,7 +200,135 @@ export default function EkoEmpireGame() {
 
   const showToast = (msg) => {
     setStatusToast(msg);
-    setTimeout(() => setStatusToast(''), 2600);
+    setTimeout(() => setStatusToast(''), 2800);
+  };
+
+  // 1. Initialize Player ID & Load Save from Supabase (or localStorage fallback)
+  useEffect(() => {
+    async function initPlayer() {
+      let id = localStorage.getItem('eko_player_id');
+      let name = localStorage.getItem('eko_player_name');
+
+      if (!id) {
+        id = `eko_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        name = `Chief_${Math.floor(100 + Math.random() * 900)}`;
+        localStorage.setItem('eko_player_id', id);
+        localStorage.setItem('eko_player_name', name);
+      }
+
+      setPlayerId(id);
+      setPlayerName(name);
+
+      if (supabase) {
+        const { data } = await supabase
+          .from('player_saves')
+          .select('*')
+          .eq('player_id', id)
+          .maybeSingle();
+
+        if (data) {
+          setCash(Number(data.cash_balance ?? 50000));
+          setVault(Number(data.vault_balance ?? 20000));
+          setGems(Number(data.vip_gems ?? 15));
+          setSuyaLevel(Number(data.suya_level ?? 1));
+          setLogisticsLevel(Number(data.logistics_level ?? 0));
+          const savedCars = Array.isArray(data.owned_cars) ? data.owned_cars : ['danfo'];
+          setOwnedCars(savedCars);
+          const eq = data.equipped_car || 'danfo';
+          setEquippedCar(eq);
+          const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq);
+          if (rideObj) setCarColor(rideObj.color);
+        } else {
+          await supabase.from('player_saves').insert({
+            player_id: id,
+            player_name: name,
+          });
+        }
+      }
+
+      setIsLoaded(true);
+    }
+
+    initPlayer();
+  }, []);
+
+  // 2. Auto-Save Wallet, Cars & Businesses to Supabase whenever they change
+  useEffect(() => {
+    if (!isLoaded || !playerId || !supabase) return;
+
+    setSyncStatus('Saving...');
+    const timer = setTimeout(async () => {
+      const { error } = await supabase.from('player_saves').upsert({
+        player_id: playerId,
+        player_name: playerName,
+        cash_balance: cash,
+        vault_balance: vault,
+        vip_gems: gems,
+        suya_level: suyaLevel,
+        logistics_level: logisticsLevel,
+        equipped_car: equippedCar,
+        owned_cars: ownedCars,
+        updated_at: new Date().toISOString(),
+      });
+      setSyncStatus(error ? 'Offline' : 'Saved');
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [isLoaded, playerId, playerName, cash, vault, gems, suyaLevel, logisticsLevel, equippedCar, ownedCars]);
+
+  // 30-Minute Payment Countdown Timer
+  useEffect(() => {
+    if (!activeOrder || orderSecondsLeft <= 0) return;
+    const t = setInterval(() => {
+      setOrderSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [activeOrder, orderSecondsLeft]);
+
+  const startTopUpOrder = async (pack) => {
+    const refCode = `EKO-${Math.floor(100000 + Math.random() * 900000)}`;
+    const amountDue = payCurrency === 'NGN' ? pack.ngnPrice : pack.usdPrice;
+
+    const orderPayload = {
+      order_ref: refCode,
+      player_id: playerId,
+      player_name: playerName,
+      pack_name: pack.name,
+      currency: payCurrency,
+      amount_due: amountDue,
+      gems_amount: pack.gems,
+      cash_bonus: pack.cashBonus,
+      status: 'pending',
+    };
+
+    if (supabase) {
+      await supabase.from('topup_orders').insert(orderPayload);
+    }
+
+    setSelectedPack(pack);
+    setActiveOrder(orderPayload);
+    setOrderSecondsLeft(1800);
+  };
+
+  const confirmTransferSent = async () => {
+    if (!activeOrder) return;
+
+    if (supabase) {
+      await supabase
+        .from('topup_orders')
+        .update({ status: 'submitted' })
+        .eq('order_ref', activeOrder.order_ref);
+    }
+
+    showToast(`Transfer submitted (${activeOrder.order_ref})! Pending verification.`);
+    setActiveOrder(null);
+    setSelectedPack(null);
+    setActiveZone('none');
+  };
+
+  const copyText = (text, label) => {
+    navigator.clipboard?.writeText(String(text));
+    showToast(`${label} copied!`);
   };
 
   const triggerCollisionFeedback = () => {
@@ -239,6 +419,9 @@ export default function EkoEmpireGame() {
   const currentLandmark = LAGOS_LANDMARKS.find((l) => l.id === activeZone);
   const isDuelZone = activeZone === 'duel' || activeZone === 'game_spot' || activeZone === 'club';
 
+  const mins = String(Math.floor(orderSecondsLeft / 60)).padStart(2, '0');
+  const secs = String(orderSecondsLeft % 60).padStart(2, '0');
+
   return (
     <main className="relative w-screen h-[100dvh] overflow-hidden select-none font-sans text-white bg-slate-950">
       {bumpAlert && (
@@ -251,7 +434,6 @@ export default function EkoEmpireGame() {
         </div>
       )}
 
-      {/* 3D LAGOS CITY */}
       <CityCanvas
         playerName={playerName}
         onEnterZone={(z) => setActiveZone(z)}
@@ -274,13 +456,21 @@ export default function EkoEmpireGame() {
           </div>
           <div className="h-6 w-[1px] bg-slate-700" />
           <button
-            onClick={() => setActiveZone('store')}
+            onClick={() => {
+              setActiveOrder(null);
+              setSelectedPack(null);
+              setActiveZone('store');
+            }}
             className="flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm transition cursor-pointer"
           >
             <Gem className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>{gems}</span>
             <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded-md">+ BUY</span>
           </button>
+          <span className="hidden md:flex items-center gap-1 text-[10px] text-slate-400 pl-1">
+            <CloudCheck className="w-3.5 h-3.5 text-emerald-400" />
+            {syncStatus}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
@@ -578,28 +768,33 @@ export default function EkoEmpireGame() {
             <div className="space-y-2.5">
               {CAR_PARK_RIDES.map((ride) => {
                 const owned = ownedCars.includes(ride.id);
+                const active = equippedCar === ride.id;
                 return (
                   <div key={ride.id} className="bg-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
                     <div>
                       <p className="font-bold text-sm">{ride.name}</p>
-                      <p className="text-xs text-slate-400">{owned ? 'Owned' : `Price: ₦${ride.price.toLocaleString()}`}</p>
+                      <p className="text-xs text-slate-400">
+                        {active ? 'Equipped' : owned ? 'Owned' : `Price: ₦${ride.price.toLocaleString()}`}
+                      </p>
                     </div>
                     <button
                       onClick={() => {
                         if (owned) {
+                          setEquippedCar(ride.id);
                           setCarColor(ride.color);
-                          showToast(`Switched to ${ride.name}!`);
+                          showToast(`Equipped ${ride.name}!`);
                         } else if (cash >= ride.price) {
                           setCash((c) => c - ride.price);
                           setOwnedCars((prev) => [...prev, ride.id]);
+                          setEquippedCar(ride.id);
                           setCarColor(ride.color);
                           showToast(`Bought & equipped ${ride.name}!`);
                         }
                       }}
-                      disabled={!owned && cash < ride.price}
+                      disabled={active || (!owned && cash < ride.price)}
                       className="bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs cursor-pointer"
                     >
-                      {owned ? 'Equip' : 'Buy'}
+                      {active ? 'Active' : owned ? 'Equip' : 'Buy'}
                     </button>
                   </div>
                 );
@@ -670,42 +865,140 @@ export default function EkoEmpireGame() {
           </div>
         )}
 
-      {/* TOP-UP STORE MODAL */}
+      {/* REAL-MONEY TOP-UP STORE MODAL (GTBANK NGN + GREY USD + 30-MIN TIMER) */}
       {activeZone === 'store' && (
-        <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
+        <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex justify-between items-center mb-3">
               <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-amber-400">
                 <Wallet className="w-5 h-5 sm:w-6 sm:h-6" /> Eko VIP Top-Up Store
               </h2>
-              <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
+              <button
+                onClick={() => {
+                  setActiveOrder(null);
+                  setSelectedPack(null);
+                  setActiveZone('none');
+                }}
+                className="p-1.5 bg-slate-800 rounded-full cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="space-y-3">
-              {[
-                { name: 'Starter Hustler Pack', bonus: '+50 Gems & ₦100,000 Cash', price: '₦1,000 / $1', gems: 50, cashBonus: 100000 },
-                { name: 'Lekki Big Boy Pack', bonus: '+250 Gems & ₦750,000 Cash', price: '₦4,500 / $3.50', gems: 250, cashBonus: 750000 },
-                { name: 'Billionaire Empire Pack', bonus: '+1,000 Gems & ₦5,000,000 Cash', price: '₦15,000 / $10', gems: 1000, cashBonus: 5000000 },
-              ].map((pack, idx) => (
-                <div key={idx} className="bg-slate-800 p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-amber-400 text-sm sm:text-base">{pack.name}</p>
-                    <p className="text-xs text-slate-300">{pack.bonus}</p>
-                  </div>
+
+            {!activeOrder ? (
+              <>
+                {/* NGN / USD Currency Switcher */}
+                <div className="flex items-center justify-between bg-slate-800/90 p-1.5 rounded-2xl mb-4">
                   <button
-                    onClick={() => {
-                      setGems((g) => g + pack.gems);
-                      setCash((c) => c + pack.cashBonus);
-                      showToast(`Credited ${pack.name}!`);
-                    }}
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
+                    onClick={() => setPayCurrency('NGN')}
+                    className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                      payCurrency === 'NGN' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+                    }`}
                   >
-                    {pack.price}
+                    🇳🇬 Pay in NGN (GTBank)
+                  </button>
+                  <button
+                    onClick={() => setPayCurrency('USD')}
+                    className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                      payCurrency === 'USD' ? 'bg-sky-400 text-slate-950' : 'text-slate-300'
+                    }`}
+                  >
+                    🇺🇸 Pay in USD (Grey)
                   </button>
                 </div>
-              ))}
-            </div>
+
+                <div className="space-y-3">
+                  {TOPUP_PACKS.map((pack) => {
+                    const displayPrice =
+                      payCurrency === 'NGN'
+                        ? `₦${pack.ngnPrice.toLocaleString()}`
+                        : `$${pack.usdPrice.toFixed(2)}`;
+                    return (
+                      <div key={pack.id} className="bg-slate-800 p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-amber-400 text-sm sm:text-base">{pack.name}</p>
+                          <p className="text-xs text-slate-300">{pack.bonus}</p>
+                        </div>
+                        <button
+                          onClick={() => startTopUpOrder(pack)}
+                          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
+                        >
+                          {displayPrice}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3.5">
+                {/* 30-Minute Expiration Timer */}
+                <div className="flex items-center justify-between bg-amber-500/15 border border-amber-500/40 px-3.5 py-2 rounded-xl text-xs">
+                  <span className="font-bold text-amber-300">Order Ref: {activeOrder.order_ref}</span>
+                  <span className="flex items-center gap-1 font-mono font-extrabold text-amber-400">
+                    <Clock className="w-3.5 h-3.5" /> {mins}:{secs}
+                  </span>
+                </div>
+
+                <div className="bg-slate-800/95 border border-slate-700 p-4 rounded-2xl space-y-2.5 text-xs sm:text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Package</span>
+                    <span className="font-bold text-white">{selectedPack?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Amount to Transfer</span>
+                    <span className="font-extrabold text-emerald-400">
+                      {activeOrder.currency === 'NGN'
+                        ? `₦${Number(activeOrder.amount_due).toLocaleString()}`
+                        : `$${Number(activeOrder.amount_due).toFixed(2)}`}
+                    </span>
+                  </div>
+                  <div className="h-[1px] bg-slate-700 my-1" />
+                  <div>
+                    <p className="text-slate-400 text-[11px]">Bank / Provider</p>
+                    <p className="font-bold text-white">{PAYOUT_ACCOUNTS[activeOrder.currency].bankName}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 text-[11px]">Account Name</p>
+                    <p className="font-bold text-white">{PAYOUT_ACCOUNTS[activeOrder.currency].accountName}</p>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl">
+                    <div>
+                      <p className="text-slate-400 text-[10px]">Account Number</p>
+                      <p className="font-mono font-extrabold text-base text-amber-400">
+                        {PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() =>
+                        copyText(PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber, 'Account number')
+                      }
+                      className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+                    >
+                      <Copy className="w-4 h-4 text-amber-400" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Include <span className="text-white font-bold">{activeOrder.order_ref}</span> in your transfer narration for instant verification.
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setActiveOrder(null)}
+                    className="px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-2xl text-xs font-bold cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    onClick={confirmTransferSent}
+                    className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> I Have Made the Transfer
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
