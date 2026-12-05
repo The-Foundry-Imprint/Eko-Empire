@@ -82,15 +82,15 @@ const TOPUP_PACKS = [
 const PAYOUT_ACCOUNTS = {
   NGN: {
     bankName: 'GTBank (Guaranty Trust Bank)',
-    accountName: 'Qoyyum Abass Adeola',
-    accountNumber: '1037643799',
+    accountName: 'Eko Empire Gaming',
+    accountNumber: '0123456789',
   },
   USD: {
     bankName: 'Grey (Lead Bank / Community Federal Savings)',
-    accountName: 'Qoyyum Abass Adeola',
-    accountNumber: '213228091982',
-    ACHRouting : '101019644'
-    WireRouting : '101019644'
+    accountName: 'Eko Empire Gaming',
+    accountNumber: '8392019482',
+    achRouting: '101019644',
+    wireRouting: '101019644',
   },
 };
 
