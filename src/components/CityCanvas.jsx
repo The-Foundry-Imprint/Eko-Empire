@@ -204,11 +204,55 @@ const GREENERY_PLOTS = [
   { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
   { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
 ];
-
+// Residential houses across Lagos districts that players can buy & own
+export const LAGOS_HOUSES = [
+  {
+    id: 'house_yaba_bungalow',
+    district: 'Yaba Quiet Close',
+    name: 'Yaba Cozy Bungalow',
+    price: 35000,
+    url: '/models/house-bungalow.glb',
+    pos: [-18, 0, 14],
+    zonePos: [-18, 0.05, 8.5],
+    scale: 1.8,
+    halfW: 3.8,
+    halfD: 3.6,
+    color: '#38bdf8',
+    fallbackSize: [6.5, 4.2, 6.2],
+  },
+  {
+    id: 'house_ikeja_duplex',
+    district: 'Ikeja GRA Annex',
+    name: 'Ikeja Modern Duplex',
+    price: 75000,
+    url: '/models/house-duplex.glb',
+    pos: [-42, 0, 0],
+    zonePos: [-34.5, 0.05, 0],
+    scale: 2.0,
+    halfW: 4.5,
+    halfD: 4.2,
+    color: '#a78bfa',
+    fallbackSize: [7.8, 6.8, 7.2],
+  },
+  {
+    id: 'house_lekki_villa',
+    district: 'Lekki Phase 1 Lagoon',
+    name: 'Lekki Lagoon Villa',
+    price: 140000,
+    url: '/models/house-villa.glb',
+    pos: [42, 0, 4],
+    zonePos: [34.5, 0.05, 4],
+    scale: 2.2,
+    halfW: 5.2,
+    halfD: 4.8,
+    color: '#34d399',
+    fallbackSize: [9.0, 7.5, 8.4],
+  },
+];
 function resolveLandmarkCollisions(pos, radius = 1.55) {
   let collided = false;
 
-  for (const b of LAGOS_LANDMARKS) {
+ for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
     const bx = b.pos[0];
     const bz = b.pos[2];
     const minX = bx - b.halfW;
@@ -401,7 +445,7 @@ function PlayerCar({
 
     // Check drive-in zones
     let currentZone = 'none';
-    for (const item of LAGOS_LANDMARKS) {
+   for (const item of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
       if (!item.zonePos) continue;
       const dx = car.position.x - item.zonePos[0];
       const dz = car.position.z - item.zonePos[2];
@@ -458,6 +502,7 @@ export function CityCanvas({
   onCollisionBump,
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
+  ownedHouses = {},
 }) {
   const [otherPlayers, setOtherPlayers] = useState({});
   const channelRef = useRef(null);
@@ -584,7 +629,51 @@ export function CityCanvas({
             )}
           </group>
         ))}
+{/* Buyable Houses & Ownership Labels */}
+{LAGOS_HOUSES.map((house) => {
+  const owner = ownedHouses[house.id];
+  const ringColor = owner ? '#4ade80' : house.color;
 
+  return (
+    <group key={house.id}>
+      <PolyModel
+        url={house.url}
+        position={house.pos}
+        scale={house.scale}
+        fallbackColor={house.color}
+        fallbackSize={house.fallbackSize}
+      />
+
+      <BillboardText
+        position={[house.pos[0], house.fallbackSize[1] + 1.3, house.pos[2]]}
+        fontSize={0.62}
+        color="#f8fafc"
+        outlineWidth={0.05}
+      >
+        {owner
+          ? `${house.name} (Owned by ${owner})`
+          : `${house.name} — ₦${house.price.toLocaleString()}`}
+      </BillboardText>
+
+      {house.zonePos && (
+        <group position={house.zonePos}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[2.6, 3.3, 32]} />
+            <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} />
+          </mesh>
+          <BillboardText
+            position={[0, 1.25, 0]}
+            fontSize={0.48}
+            color={ringColor}
+            outlineWidth={0.04}
+          >
+            {owner ? `HOME: ${owner.toUpperCase()}` : `BUY ₦${house.price.toLocaleString()}`}
+          </BillboardText>
+        </group>
+      )}
+    </group>
+  );
+})}
         {/* Player Car */}
         <PlayerCar
           playerName={playerName}
