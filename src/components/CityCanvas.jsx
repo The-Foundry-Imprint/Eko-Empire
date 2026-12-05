@@ -347,7 +347,7 @@ function PlayerCar({
       }
     }
 
-    car.rotation.y = headingRef.current;
+   car.rotation.y = headingRef.current + Math.PI;
 
     // Chase camera behind car
     const camDist = 11;
@@ -392,16 +392,17 @@ function PlayerCar({
 
   return (
     <group ref={carRef} position={[0, 0, 6]}>
-      <Text
-        position={[0, 2.8, 0]}
-        fontSize={0.58}
-        color="#ffffff"
-        anchorX="center"
-        outlineWidth={0.05}
-        outlineColor="#000000"
-      >
-        {playerName}
-      </Text>
+<Text
+  position={[0, 2.8, 0]}
+  rotation={[0, Math.PI, 0]}
+  fontSize={0.58}
+  color="#ffffff"
+  anchorX="center"
+  outlineWidth={0.05}
+  outlineColor="#000000"
+>
+  {playerName}
+</Text>
       <PolyModel
         url={carModelUrl}
         scale={1.2}
@@ -485,16 +486,17 @@ export function CityCanvas({
             />
 
             {/* Landmark Title Floating Above Building */}
-            <Text
-              position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
-              fontSize={0.72}
-              color="#ffffff"
-              anchorX="center"
-              outlineWidth={0.05}
-              outlineColor="#000000"
-            >
-              {`${item.category}: ${item.name}`}
-            </Text>
+<Text
+  position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+  rotation={[0, Math.PI, 0]}
+  fontSize={0.72}
+  color="#ffffff"
+  anchorX="center"
+  outlineWidth={0.05}
+  outlineColor="#000000"
+>
+  {`${item.category}: ${item.name}`}
+</Text>
 
             {/* Glowing Drive-In Ring */}
             {item.zonePos && (
@@ -503,16 +505,17 @@ export function CityCanvas({
                   <ringGeometry args={[2.9, 3.6, 32]} />
                   <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
                 </mesh>
-                <Text
-                  position={[0, 1.35, 0]}
-                  fontSize={0.55}
-                  color={item.color}
-                  anchorX="center"
-                  outlineWidth={0.04}
-                  outlineColor="#000000"
-                >
-                  {item.name.toUpperCase()}
-                </Text>
+<Text
+  position={[0, 1.35, 0]}
+  rotation={[0, Math.PI, 0]}
+  fontSize={0.55}
+  color={item.color}
+  anchorX="center"
+  outlineWidth={0.04}
+  outlineColor="#000000"
+>
+  {item.name.toUpperCase()}
+</Text>
               </group>
             )}
           </group>
