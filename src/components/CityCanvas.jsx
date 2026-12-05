@@ -244,6 +244,29 @@ function moveTowards(current, target, maxDelta) {
   }
   return current + Math.sign(target - current) * maxDelta;
 }
+function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
+  const textRef = useRef();
+
+  useFrame(({ camera }) => {
+    if (textRef.current) {
+      textRef.current.lookAt(camera.position);
+    }
+  });
+
+  return (
+    <Text
+      ref={textRef}
+      position={position}
+      fontSize={fontSize}
+      color={color}
+      anchorX="center"
+      outlineWidth={outlineWidth}
+      outlineColor="#000000"
+    >
+      {children}
+    </Text>
+  );
+}
 function PlayerCar({
   playerName,
   onEnterZone,
@@ -360,6 +383,7 @@ function PlayerCar({
 
     lookAtVec.set(car.position.x, car.position.y + 1.2, car.position.z);
     state.camera.lookAt(lookAtVec);
+    nameTextRef.current?.lookAt(state.camera.position);
 
     // Check drive-in zones
     let currentZone = 'none';
@@ -392,9 +416,10 @@ function PlayerCar({
 
   return (
     <group ref={carRef} position={[0, 0, 6]}>
+      const nameTextRef = useRef();
 <Text
+  ref={nameTextRef}
   position={[0, 2.8, 0]}
-  rotation={[0, Math.PI, 0]}
   fontSize={0.58}
   color="#ffffff"
   anchorX="center"
@@ -486,17 +511,14 @@ export function CityCanvas({
             />
 
             {/* Landmark Title Floating Above Building */}
-<Text
+<BillboardText
   position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
-  rotation={[0, Math.PI, 0]}
   fontSize={0.72}
   color="#ffffff"
-  anchorX="center"
   outlineWidth={0.05}
-  outlineColor="#000000"
 >
   {`${item.category}: ${item.name}`}
-</Text>
+</BillboardText>
 
             {/* Glowing Drive-In Ring */}
             {item.zonePos && (
@@ -505,17 +527,14 @@ export function CityCanvas({
                   <ringGeometry args={[2.9, 3.6, 32]} />
                   <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
                 </mesh>
-<Text
+<BillboardText
   position={[0, 1.35, 0]}
-  rotation={[0, Math.PI, 0]}
   fontSize={0.55}
   color={item.color}
-  anchorX="center"
   outlineWidth={0.04}
-  outlineColor="#000000"
 >
   {item.name.toUpperCase()}
-</Text>
+</BillboardText>
               </group>
             )}
           </group>
