@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Sun,
   Target,
+  Compass,
+  MoveHorizontal,
 } from 'lucide-react';
 import { LAGOS_LANDMARKS, LAGOS_HOUSES } from './CityCanvas';
 
@@ -35,7 +37,7 @@ function VirtualAnalogStick({ onMove }) {
     if (knobRef.current) {
       knobRef.current.style.transform = 'translate(0px, 0px)';
     }
-    onMove({ gas: false, rev: false, left: false, right: false });
+    onMove({ forward: false, backward: false, left: false, right: false });
   };
 
   const updateStick = (clientX, clientY) => {
@@ -61,8 +63,8 @@ function VirtualAnalogStick({ onMove }) {
 
     const deadzone = 10;
     onMove({
-      gas: dy < -deadzone,
-      rev: dy > deadzone,
+      forward: dy < -deadzone,
+      backward: dy > deadzone,
       left: dx < -deadzone,
       right: dx > deadzone,
     });
@@ -83,11 +85,11 @@ function VirtualAnalogStick({ onMove }) {
       }}
       onPointerUp={resetStick}
       onPointerCancel={resetStick}
-      className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-950/45 border-2 border-white/45 backdrop-blur-sm flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing shadow-xl"
+      className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-950/55 border-2 border-white/45 backdrop-blur-sm flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing shadow-xl"
     >
       <div
         ref={knobRef}
-        className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/85 border border-white/30 shadow-md pointer-events-none transition-transform duration-75"
+        className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/90 border border-white/30 shadow-md pointer-events-none transition-transform duration-75"
       />
     </div>
   );
@@ -104,13 +106,19 @@ export function EkoSocialHUD({
   onBuyHouse,
   onTransferVault,
   onWorkShift,
+  travelMode = 'drive',
+  onChangeTravelMode,
+  controlMode = 'arrows',
+  onSelectControlMode,
+  tiltEnabled = false,
+  controls,
   setControls,
   activeTab = 'home',
   onSelectTab,
 }) {
   const [clockText, setClockText] = useState('4:06 PM');
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const [phoneApp, setPhoneApp] = useState('where'); // 'where' | 'bank' | 'homes' | 'gigs'
+  const [phoneApp, setPhoneApp] = useState('where'); // 'where' | 'homes' | 'bank'
   const [gigsOpen, setGigsOpen] = useState(false);
   const [whereOpen, setWhereOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -137,15 +145,13 @@ export function EkoSocialHUD({
 
   return (
     <>
-      {/* TOP BAR (Matches Lagos Life Pill Layout) */}
+      {/* TOP BAR: Clean spacing across Left, Center, Right */}
       <div className="fixed top-3 left-3 right-3 z-30 flex items-start justify-between gap-2 pointer-events-none">
         {/* Left Stack: Clock + Home/Where To Pills */}
         <div className="flex flex-col gap-2 pointer-events-auto">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/80 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg">
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
-              <span>{clockText}</span>
-            </div>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg w-fit">
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span>{clockText}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -155,7 +161,7 @@ export function EkoSocialHUD({
                 onSelectTab?.('home');
                 setWhereOpen(false);
               }}
-              className="w-9 h-9 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/10 backdrop-blur-md flex items-center justify-center text-slate-100 shadow-lg cursor-pointer"
+              className="w-9 h-9 rounded-full bg-slate-950/85 hover:bg-slate-900 border border-white/10 backdrop-blur-md flex items-center justify-center text-slate-100 shadow-lg cursor-pointer"
               title="My Home"
             >
               <Home className="w-4 h-4" />
@@ -164,7 +170,7 @@ export function EkoSocialHUD({
             <button
               type="button"
               onClick={() => setWhereOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-950/85 hover:bg-slate-900 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5 text-emerald-400" />
               <span>Where to?</span>
@@ -173,11 +179,11 @@ export function EkoSocialHUD({
         </div>
 
         {/* Center Notification / Side Gig Dropdown Pill */}
-        <div className="pointer-events-auto relative">
+        <div className="pointer-events-auto relative mt-0.5">
           <button
             type="button"
             onClick={() => setGigsOpen((prev) => !prev)}
-            className="relative px-3.5 py-1.5 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg flex items-center gap-1 cursor-pointer"
+            className="relative px-3.5 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 border border-white/10 backdrop-blur-md text-xs font-bold text-slate-100 shadow-lg flex items-center gap-1 cursor-pointer"
           >
             <ChevronDown className="w-3.5 h-3.5" />
             <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-purple-200 text-slate-950 text-[10px] font-black flex items-center justify-center">
@@ -211,7 +217,7 @@ export function EkoSocialHUD({
 
       {/* SIDE GIGS & EVENTS POPOVER */}
       {gigsOpen && (
-        <div className="fixed top-16 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-80 z-40 rounded-3xl bg-slate-950/95 border border-white/15 p-4 shadow-2xl backdrop-blur-md text-slate-100">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 w-[90vw] max-w-xs z-40 rounded-3xl bg-slate-950/95 border border-white/15 p-4 shadow-2xl backdrop-blur-md text-slate-100">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-extrabold uppercase tracking-wider text-purple-200 flex items-center gap-1.5">
               <Target className="w-4 h-4 text-rose-400" /> Active Gigs (1/3)
@@ -254,7 +260,7 @@ export function EkoSocialHUD({
 
       {/* "WHERE TO?" QUICK DIRECTORY POPOVER */}
       {whereOpen && (
-        <div className="fixed top-24 left-3 w-72 max-h-72 overflow-y-auto z-40 rounded-3xl bg-slate-950/95 border border-white/15 p-3.5 shadow-2xl backdrop-blur-md text-slate-100">
+        <div className="fixed top-28 left-3 w-72 max-h-64 overflow-y-auto z-40 rounded-3xl bg-slate-950/95 border border-white/15 p-3.5 shadow-2xl backdrop-blur-md text-slate-100">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-extrabold text-emerald-300">Lagos Destinations</p>
             <button
@@ -286,136 +292,261 @@ export function EkoSocialHUD({
         </div>
       )}
 
-      {/* BOTTOM HUD: ANALOG STICK + ACTION PILLS + DOCK */}
-      <div className="fixed bottom-3 left-3 right-3 z-30 flex flex-col gap-2.5 pointer-events-none">
-        {/* Middle Row: Virtual Joystick (Left) + Action Pills (Right) */}
-        <div className="flex items-end justify-between">
-          <div className="pointer-events-auto">
-            <VirtualAnalogStick
-              onMove={(dir) =>
-                setControls?.((prev) => ({
-                  ...prev,
-                  ...dir,
-                }))
-              }
-            />
-          </div>
+      {/* WALKING JOYSTICK (Bottom-Left above Dock) */}
+      {travelMode === 'walk' && (
+        <div className="fixed bottom-20 left-4 z-30 pointer-events-auto">
+          <VirtualAnalogStick
+            onMove={(dir) =>
+              setControls?.((prev) => ({
+                ...prev,
+                forward: dir.forward,
+                backward: dir.backward,
+                left: dir.left,
+                right: dir.right,
+                gas: dir.forward,
+                rev: dir.backward,
+              }))
+            }
+          />
+        </div>
+      )}
 
-          <div className="flex flex-col items-end gap-2 pointer-events-auto">
-            {/* Contextual "Go inside" / Buy House Pill when inside a house zone */}
-            {currentHouse && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (currentHouseOwner === playerName) {
-                    onSelectTab?.('build');
-                  } else if (!currentHouseOwner) {
-                    onBuyHouse?.(currentHouse);
-                  } else {
-                    flash(`Owned by ${currentHouseOwner}`);
-                  }
-                }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-200 hover:bg-purple-100 text-slate-950 text-xs font-extrabold shadow-xl cursor-pointer"
-              >
-                <Home className="w-3.5 h-3.5" />
-                <span>
-                  {currentHouseOwner === playerName
-                    ? 'Go inside'
-                    : currentHouseOwner
-                    ? `Owned • ${currentHouseOwner}`
-                    : `Buy • ${formatCompactNaira(currentHouse.price)}`}
-                </span>
-              </button>
+      {/* DRIVING CONTROLS (Bottom-Left Steering + Bottom-Right REV/GAS when in Drive Mode) */}
+      {travelMode === 'drive' && (
+        <>
+          <div className="fixed bottom-20 left-4 z-30 flex items-end gap-2 pointer-events-auto">
+            {controlMode === 'arrows' && (
+              <>
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setControls?.((c) => ({ ...c, left: true }));
+                  }}
+                  onPointerUp={() => setControls?.((c) => ({ ...c, left: false }))}
+                  onPointerLeave={() => setControls?.((c) => ({ ...c, left: false }))}
+                  onPointerCancel={() => setControls?.((c) => ({ ...c, left: false }))}
+                  className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/90 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none select-none shadow-lg"
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setControls?.((c) => ({ ...c, right: true }));
+                  }}
+                  onPointerUp={() => setControls?.((c) => ({ ...c, right: false }))}
+                  onPointerLeave={() => setControls?.((c) => ({ ...c, right: false }))}
+                  onPointerCancel={() => setControls?.((c) => ({ ...c, right: false }))}
+                  className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/90 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none select-none shadow-lg"
+                >
+                  ▶
+                </button>
+              </>
             )}
 
-            {/* Go to work + Fare Pill */}
-            <div className="flex items-center rounded-full bg-purple-200 text-slate-950 text-xs font-extrabold shadow-xl overflow-hidden">
+            {controlMode === 'tilt' && (
+              <div className="bg-slate-900/90 border border-emerald-500/50 px-3 py-2 rounded-2xl text-xs shadow-lg">
+                <p className="font-bold text-emerald-400">Tilt Steering</p>
+                <p className="text-[11px] text-slate-300">
+                  {tiltEnabled ? 'Tilt left/right' : 'Enable motion sensors'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="fixed bottom-20 right-4 z-30 flex flex-col items-end gap-2 pointer-events-auto">
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  onWorkShift?.(5000);
-                  flash('Shift completed! +₦5,000');
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setControls?.((prev) => ({ ...prev, rev: true, backward: true }));
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 hover:bg-purple-100 cursor-pointer"
+                onPointerUp={() =>
+                  setControls?.((prev) => ({ ...prev, rev: false, backward: false }))
+                }
+                onPointerLeave={() =>
+                  setControls?.((prev) => ({ ...prev, rev: false, backward: false }))
+                }
+                onPointerCancel={() =>
+                  setControls?.((prev) => ({ ...prev, rev: false, backward: false }))
+                }
+                className="w-12 h-12 sm:w-14 sm:h-14 bg-rose-600/90 active:bg-rose-500 rounded-2xl font-bold text-xs touch-none select-none shadow-lg"
               >
-                <Briefcase className="w-3.5 h-3.5" />
-                <span>Go to work</span>
+                REV
               </button>
               <button
                 type="button"
-                onClick={() => onOpenZone?.('car_park')}
-                className="px-2.5 py-2 bg-purple-300/80 hover:bg-purple-300 border-l border-slate-950/15 cursor-pointer"
-                title="Motor Park & Rides"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setControls?.((prev) => ({ ...prev, gas: true, forward: true }));
+                }}
+                onPointerUp={() =>
+                  setControls?.((prev) => ({ ...prev, gas: false, forward: false }))
+                }
+                onPointerLeave={() =>
+                  setControls?.((prev) => ({ ...prev, gas: false, forward: false }))
+                }
+                onPointerCancel={() =>
+                  setControls?.((prev) => ({ ...prev, gas: false, forward: false }))
+                }
+                className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-600/90 active:bg-emerald-500 rounded-2xl font-bold text-xs touch-none select-none shadow-lg"
               >
-                🚗 ₦150
+                GAS
               </button>
             </div>
           </div>
-        </div>
+        </>
+      )}
 
-        {/* Bottom Dock: Avatar + [Home | Furniture | Map] + Virtual Phone */}
-        <div className="flex items-center justify-between gap-2 pointer-events-auto">
-          {/* Player Avatar Badge */}
-          <button
-            type="button"
-            onClick={() => setPhoneOpen(true)}
-            className="w-11 h-11 rounded-full bg-slate-900 border-2 border-emerald-400 flex items-center justify-center text-xs font-black text-white shadow-lg shrink-0 cursor-pointer"
-            title={playerName}
-          >
-            {playerName.slice(0, 2).toUpperCase()}
-          </button>
+      {/* CONTEXTUAL ACTION STACK (Right side above Dock, shifted up in Drive mode so REV/GAS stay clear) */}
+      <div
+        className={`fixed right-3 z-30 flex flex-col items-end gap-2 pointer-events-none ${
+          travelMode === 'drive' ? 'bottom-36' : 'bottom-20'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() =>
+            onChangeTravelMode?.(travelMode === 'walk' ? 'drive' : 'walk')
+          }
+          className="pointer-events-auto px-3.5 py-2 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-white/15 text-xs font-extrabold text-white shadow-xl cursor-pointer"
+        >
+          {travelMode === 'walk' ? '🚗 Drive Mode' : '🚶 Walk Mode'}
+        </button>
 
-          {/* Center Pill Navigation (Home / Build / Map) */}
-          <div className="flex items-center bg-slate-950/90 border border-white/10 backdrop-blur-md rounded-full p-1 shadow-2xl">
+        {travelMode === 'drive' && onSelectControlMode && (
+          <div className="pointer-events-auto flex items-center bg-slate-950/90 border border-white/10 rounded-full p-1 text-[10px] font-bold shadow-lg">
             <button
               type="button"
-              onClick={() => onSelectTab?.('home')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                activeTab === 'home'
-                  ? 'bg-purple-200 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
+              onClick={() => onSelectControlMode('arrows')}
+              className={`px-2.5 py-1 rounded-full flex items-center gap-1 cursor-pointer ${
+                controlMode === 'arrows' ? 'bg-sky-400 text-slate-950' : 'text-slate-300'
               }`}
             >
-              <Home className="w-4 h-4" />
-              {activeTab === 'home' && <span>Home</span>}
+              <MoveHorizontal className="w-3 h-3" /> Arrows
             </button>
-
             <button
               type="button"
-              onClick={() => onSelectTab?.('build')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                activeTab === 'build'
-                  ? 'bg-purple-200 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
+              onClick={() => onSelectControlMode('tilt')}
+              className={`px-2.5 py-1 rounded-full flex items-center gap-1 cursor-pointer ${
+                controlMode === 'tilt' ? 'bg-emerald-400 text-slate-950' : 'text-slate-300'
               }`}
             >
-              <Armchair className="w-4 h-4" />
-              {activeTab === 'build' && <span>Interior</span>}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectTab?.('map')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                activeTab === 'map'
-                  ? 'bg-purple-200 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {activeTab === 'map' && <span>Map</span>}
+              <Compass className="w-3 h-3" /> Tilt
             </button>
           </div>
+        )}
 
-          {/* Right Virtual Phone Launcher */}
+        {currentHouse && (
           <button
             type="button"
-            onClick={() => setPhoneOpen((prev) => !prev)}
-            className="w-11 h-11 rounded-2xl bg-slate-950/90 hover:bg-slate-900 border border-purple-300/40 flex items-center justify-center text-purple-200 shadow-xl shrink-0 cursor-pointer"
-            title="Open Eko Phone"
+            onClick={() => {
+              if (currentHouseOwner === playerName) {
+                onSelectTab?.('build');
+              } else if (!currentHouseOwner) {
+                onBuyHouse?.(currentHouse);
+              } else {
+                flash(`Owned by ${currentHouseOwner}`);
+              }
+            }}
+            className="pointer-events-auto flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-200 hover:bg-purple-100 text-slate-950 text-xs font-extrabold shadow-xl cursor-pointer"
           >
-            <Smartphone className="w-5 h-5" />
+            <Home className="w-3.5 h-3.5" />
+            <span>
+              {currentHouseOwner === playerName
+                ? 'Go inside'
+                : currentHouseOwner
+                ? `Owned • ${currentHouseOwner}`
+                : `Buy • ${formatCompactNaira(currentHouse.price)}`}
+            </span>
+          </button>
+        )}
+
+        <div className="pointer-events-auto flex items-center rounded-full bg-purple-200 text-slate-950 text-xs font-extrabold shadow-xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => {
+              onWorkShift?.(5000);
+              flash('Shift completed! +₦5,000');
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 hover:bg-purple-100 cursor-pointer"
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Go to work</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenZone?.('car_park')}
+            className="px-2.5 py-2 bg-purple-300/80 hover:bg-purple-300 border-l border-slate-950/15 cursor-pointer"
+            title="Motor Park & Rides"
+          >
+            🚗 ₦150
           </button>
         </div>
+      </div>
+
+      {/* BOTTOM DOCK: Avatar + [Home | Interior | Map] + Virtual Phone */}
+      <div className="fixed bottom-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setPhoneOpen(true)}
+          className="pointer-events-auto w-11 h-11 rounded-full bg-slate-900 border-2 border-emerald-400 flex items-center justify-center text-xs font-black text-white shadow-lg shrink-0 cursor-pointer"
+          title={playerName}
+        >
+          {playerName.slice(0, 2).toUpperCase()}
+        </button>
+
+        <div className="pointer-events-auto flex items-center bg-slate-950/90 border border-white/10 backdrop-blur-md rounded-full p-1 shadow-2xl">
+          <button
+            type="button"
+            onClick={() => onSelectTab?.('home')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              activeTab === 'home'
+                ? 'bg-purple-200 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            {activeTab === 'home' && <span>Home</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab?.('build')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              activeTab === 'build'
+                ? 'bg-purple-200 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            <Armchair className="w-4 h-4" />
+            {activeTab === 'build' && <span>Interior</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab?.('map')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              activeTab === 'map'
+                ? 'bg-purple-200 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            {activeTab === 'map' && <span>Map</span>}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPhoneOpen((prev) => !prev)}
+          className="pointer-events-auto w-11 h-11 rounded-2xl bg-slate-950/90 hover:bg-slate-900 border border-purple-300/40 flex items-center justify-center text-purple-200 shadow-xl shrink-0 cursor-pointer"
+          title="Open Eko Phone"
+        >
+          <Smartphone className="w-5 h-5" />
+        </button>
       </div>
 
       {/* VIRTUAL SMARTPHONE OVERLAY */}
