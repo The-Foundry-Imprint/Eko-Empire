@@ -507,31 +507,56 @@ const handleUpgradeCompany = (kind, cost) => {
         </div>
       )}
 
-      <CityCanvas
-        playerName={playerName}
-        onEnterZone={(z) => setActiveZone(z)}
-        controls={controls}
-        onCollisionBump={triggerCollisionFeedback}
-        carColor={carColor}
-        carModelUrl={carModelUrl}
-        ownedHouses={ownedHouses}
-      />
+<CityCanvas
+  playerName={playerName}
+  onEnterZone={(z) => setActiveZone(z)}
+  controls={controls}
+  travelMode={travelMode}
+  isAtHome={isAtHome}
+  ownedFurniture={ownedFurniture}
+  ownedCars={ownedCars}
+  carColor={carColor}
+  carModelUrl={carModelUrl}
+  ownedHouses={ownedHouses}
+  navTarget={navTarget}
+  playerPos={playerPos}
+  onPlayerPositionChange={setPlayerPos}
+  onCollisionBump={triggerCollisionFeedback}
+/>
 
-      <EkoSocialHUD
-        playerName={playerName}
-        cash={cash}
-        vault={vault}
-        onOpenStore={() => setActiveZone('store')}
-        onOpenZone={(z) => setActiveZone(z)}
-        activeZone={activeZone}
-        ownedHouses={ownedHouses}
-        onBuyHouse={handleBuyHouse}
-        onTransferVault={handleTransferVault}
-        onWorkShift={(pay) => setCash((c) => c + pay)}
-        setControls={setControls}
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-      />
+<EkoSocialHUD
+  playerName={playerName}
+  cash={cash}
+  vault={vault}
+  gems={gems}
+  onOpenStore={() => setActiveZone('store')}
+  onTransferVault={handleTransferVault}
+  isAtHome={isAtHome}
+  onToggleHome={handleToggleHome}
+  travelMode={travelMode}
+  onChangeTravelMode={setTravelMode}
+  controlMode={controlMode}
+  onCycleControlMode={() =>
+    selectControlMode(controlMode === 'arrows' ? 'tilt' : 'arrows')
+  }
+  setControls={setControls}
+  playerPos={playerPos}
+  navTarget={navTarget}
+  onSelectNavTarget={setNavTarget}
+  ownedHouses={ownedHouses}
+  onBuyHouse={handleBuyHouse}
+  ownedFurniture={ownedFurniture}
+  onBuyFurniture={handleBuyFurniture}
+  ownedCars={ownedCars}
+  suyaLevel={suyaLevel}
+  logisticsLevel={logisticsLevel}
+  uncollectedProfit={uncollectedProfit}
+  onCollectProfit={() => {
+    setCash((c) => c + uncollectedProfit);
+    setUncollectedProfit(0);
+  }}
+  onUpgradeCompany={handleUpgradeCompany}
+/>
 
       <LagosExtrasHUD
         playerName={playerName}
