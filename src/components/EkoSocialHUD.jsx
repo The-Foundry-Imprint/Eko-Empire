@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Armchair,
   Navigation,
+  Sparkles,
 } from 'lucide-react';
 import {
   LAGOS_LANDMARKS,
@@ -99,6 +100,7 @@ export function EkoSocialHUD({
   cash = 50000,
   vault = 20000,
   gems = 15,
+  comfort = 60,
   onOpenStore,
   onTransferVault,
   isAtHome = true,
@@ -115,6 +117,9 @@ export function EkoSocialHUD({
   onBuyHouse,
   ownedFurniture = [],
   onBuyFurniture,
+  activeHomeActivity = null,
+  homeVibeText = '',
+  onUseFurniture,
   ownedCars = ['danfo'],
   suyaLevel = 1,
   logisticsLevel = 0,
@@ -124,7 +129,7 @@ export function EkoSocialHUD({
 }) {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const [phoneApp, setPhoneApp] = useState('house'); // 'house' | 'company' | 'bank' | 'map'
+  const [phoneApp, setPhoneApp] = useState('house');
 
   const allPlaces = [...LAGOS_HOUSES, ...LAGOS_LANDMARKS];
   const px = toPercent(playerPos.x || 0);
@@ -134,7 +139,7 @@ export function EkoSocialHUD({
 
   return (
     <>
-      {/* COMPACT TOP-LEFT WALLET PILL */}
+      {/* COMPACT TOP-LEFT WALLET & COMFORT PILL */}
       <div className="fixed top-3 left-3 z-30 flex items-center gap-2 bg-slate-950/85 border border-white/10 backdrop-blur-md px-2.5 py-1.5 rounded-2xl shadow-lg text-xs">
         <div>
           <span className="text-[9px] uppercase text-slate-400 block leading-none">Cash</span>
@@ -144,6 +149,11 @@ export function EkoSocialHUD({
         <div>
           <span className="text-[9px] uppercase text-slate-400 block leading-none">Vault</span>
           <span className="font-extrabold text-sky-400">{formatCompact(vault)}</span>
+        </div>
+        <div className="hidden sm:block h-5 w-[1px] bg-slate-800" />
+        <div className="hidden sm:block">
+          <span className="text-[9px] uppercase text-slate-400 block leading-none">Vibe</span>
+          <span className="font-extrabold text-purple-200">{comfort}%</span>
         </div>
         <button
           type="button"
@@ -155,7 +165,14 @@ export function EkoSocialHUD({
         </button>
       </div>
 
-      {/* EXPANDABLE TOP-RIGHT MAP (Compact -> Tap to Expand with All Names & Route Line) */}
+      {/* HOME VIBE BANNER WHEN AT HOME */}
+      {isAtHome && homeVibeText && (
+        <div className="fixed top-16 left-3 z-30 px-3 py-1 rounded-full bg-slate-950/85 border border-purple-300/30 text-[11px] font-bold text-purple-200 shadow-lg pointer-events-none max-w-[60vw] truncate">
+          🏡 {homeVibeText}
+        </div>
+      )}
+
+      {/* EXPANDABLE TOP-RIGHT MAP */}
       <div
         onClick={() => setMapExpanded((prev) => !prev)}
         className={`fixed top-3 right-3 z-30 rounded-2xl bg-slate-950/90 border border-white/15 backdrop-blur-md shadow-2xl overflow-hidden transition-all cursor-pointer select-none ${
@@ -185,13 +202,10 @@ export function EkoSocialHUD({
         </div>
 
         <div className="relative w-full h-[calc(100%-22px)] bg-[#1e293b]">
-          {/* Lagoon Strip */}
           <div className="absolute inset-x-0 bottom-0 h-[14%] bg-sky-900/75 border-t border-sky-500/30" />
-          {/* Main Avenues */}
           <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-2 bg-slate-700/80" />
           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-2 bg-slate-700/80" />
 
-          {/* Route Line on Map from User to Tapped Destination */}
           {navTarget && tx !== null && ty !== null && (
             <svg
               viewBox="0 0 100 100"
@@ -208,7 +222,6 @@ export function EkoSocialHUD({
             </svg>
           )}
 
-          {/* Landmarks & Houses (All Names Shown When Expanded) */}
           {allPlaces.map((place) => {
             const xPct = toPercent(place.pos[0]);
             const yPct = toPercent(place.pos[2]);
@@ -222,7 +235,7 @@ export function EkoSocialHUD({
                   onSelectNavTarget?.(place);
                 }}
                 style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                className="-translate-x-1/2 -translate-y-1/2 absolute z-20 flex flex-col items-center group"
+                className="-translate-x-1/2 -translate-y-1/2 absolute z-20 flex flex-col items-center"
               >
                 <span
                   style={{ backgroundColor: isSelected ? '#38bdf8' : place.color }}
@@ -237,7 +250,6 @@ export function EkoSocialHUD({
             );
           })}
 
-          {/* User Marker: Car Icon While Driving, Foot/Leg Icon While Walking */}
           <div
             style={{
               left: `${px}%`,
@@ -255,7 +267,7 @@ export function EkoSocialHUD({
         </div>
       </div>
 
-      {/* WALKING JOYSTICK (Bottom-Left) */}
+      {/* WALKING JOYSTICK */}
       {(travelMode === 'walk' || isAtHome) && (
         <div className="fixed bottom-20 left-4 z-30 pointer-events-auto">
           <WalkStick
@@ -274,7 +286,7 @@ export function EkoSocialHUD({
         </div>
       )}
 
-      {/* SINGLE DRIVING CONTROLS (Only When Outside & Driving) */}
+      {/* SINGLE DRIVING CONTROLS */}
       {travelMode === 'drive' && !isAtHome && (
         <>
           <div className="fixed bottom-20 left-4 z-30 flex items-center gap-2 pointer-events-auto">
@@ -348,14 +360,39 @@ export function EkoSocialHUD({
         </>
       )}
 
-      {/* HOME / GO OUT ACTION PILLS (Bottom-Right Above Dock) */}
+      {/* INTERACTIVE HOME LIVING FURNITURE ACTIONS */}
+      {isAtHome && ownedFurniture.length > 0 && (
+        <div className="fixed bottom-32 left-32 right-3 z-30 flex flex-wrap justify-end gap-1.5 pointer-events-none">
+          {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => {
+            const active = activeHomeActivity === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onUseFurniture?.(item)}
+                className={`pointer-events-auto flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold shadow-lg transition cursor-pointer ${
+                  active
+                    ? 'bg-emerald-400 text-slate-950 ring-2 ring-white'
+                    : 'bg-slate-950/90 hover:bg-slate-900 text-purple-100 border border-white/15'
+                }`}
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>{item.actionLabel}</span>
+                <span className="text-[10px] opacity-80">+₦{(item.rewardCash / 1000).toFixed(1)}k</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* HOME / GO OUT ACTION PILLS */}
       <div
-        className={`fixed right-3 z-30 flex flex-col items-end gap-2 pointer-events-auto ${
+        className={`fixed right-3 z-30 flex items-center gap-1.5 pointer-events-auto ${
           travelMode === 'drive' && !isAtHome ? 'bottom-36' : 'bottom-20'
         }`}
       >
         {isAtHome ? (
-          <div className="flex items-center gap-1.5">
+          <>
             <button
               type="button"
               onClick={() => onToggleHome?.(false, 'walk')}
@@ -370,9 +407,9 @@ export function EkoSocialHUD({
             >
               <Car className="w-3.5 h-3.5" /> Go Out (Car)
             </button>
-          </div>
+          </>
         ) : (
-          <div className="flex items-center gap-1.5">
+          <>
             <button
               type="button"
               onClick={() =>
@@ -380,7 +417,11 @@ export function EkoSocialHUD({
               }
               className="flex items-center gap-1 px-3 py-2 rounded-full bg-slate-900/90 border border-white/15 text-xs font-bold text-white shadow-lg cursor-pointer"
             >
-              {travelMode === 'walk' ? <Car className="w-3.5 h-3.5" /> : <Footprints className="w-3.5 h-3.5" />}
+              {travelMode === 'walk' ? (
+                <Car className="w-3.5 h-3.5" />
+              ) : (
+                <Footprints className="w-3.5 h-3.5" />
+              )}
               {travelMode === 'walk' ? 'Car' : 'Leg'}
             </button>
             <button
@@ -390,7 +431,7 @@ export function EkoSocialHUD({
             >
               <Home className="w-3.5 h-3.5" /> Home
             </button>
-          </div>
+          </>
         )}
       </div>
 
@@ -410,10 +451,9 @@ export function EkoSocialHUD({
         </button>
       </div>
 
-      {/* REALISTIC PHONE FRAME WITH HOUSE, COMPANY, BANK & MAP APPS */}
+      {/* REALISTIC PHONE FRAME */}
       {phoneOpen && (
         <div className="fixed bottom-20 right-3 z-40 w-72 sm:w-80 rounded-[2.4rem] bg-slate-950 border-[5px] border-slate-800 ring-1 ring-white/15 shadow-2xl overflow-hidden text-slate-100">
-          {/* Phone Notch & Status Bar */}
           <div className="pt-2 pb-2.5 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px]">
             <span className="font-extrabold text-purple-200">EkoPhone • {playerName}</span>
             <div className="w-12 h-1.5 rounded-full bg-slate-700" />
@@ -426,12 +466,11 @@ export function EkoSocialHUD({
             </button>
           </div>
 
-          {/* Phone App Content */}
           <div className="p-3.5 h-72 overflow-y-auto space-y-2.5 text-xs">
             {phoneApp === 'house' && (
               <>
                 <p className="font-extrabold text-purple-200 flex items-center gap-1.5">
-                  <Home className="w-3.5 h-3.5" /> Houses, Furniture & Garage
+                  <Home className="w-3.5 h-3.5" /> Houses & Compound
                 </p>
                 {LAGOS_HOUSES.map((house) => {
                   const owner = ownedHouses[house.id];
@@ -464,7 +503,7 @@ export function EkoSocialHUD({
                 })}
 
                 <p className="font-extrabold text-amber-300 pt-1 flex items-center gap-1.5">
-                  <Armchair className="w-3.5 h-3.5" /> Home Furniture & Decor
+                  <Armchair className="w-3.5 h-3.5" /> Furniture & Living Items
                 </p>
                 {HOME_FURNITURE_ITEMS.map((item) => {
                   const hasItem = ownedFurniture.includes(item.id);
@@ -476,11 +515,21 @@ export function EkoSocialHUD({
                       <div>
                         <p className="font-semibold">{item.name}</p>
                         <p className="text-[10px] text-slate-400">
-                          {item.category} • ₦{item.price.toLocaleString()}
+                          {item.actionLabel} • ₦{item.price.toLocaleString()}
                         </p>
                       </div>
                       {hasItem ? (
-                        <span className="text-[10px] font-bold text-emerald-400">In Home</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleHome?.(true, 'walk');
+                            onUseFurniture?.(item);
+                            setPhoneOpen(false);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-emerald-950 text-emerald-300 text-[10px] font-bold cursor-pointer"
+                        >
+                          Use
+                        </button>
                       ) : (
                         <button
                           type="button"
@@ -495,7 +544,7 @@ export function EkoSocialHUD({
                 })}
 
                 <p className="text-[10px] text-slate-400 pt-1">
-                  Owned Cars in Compound: <strong className="text-white">{ownedCars.length}</strong>
+                  Cars Parked in Yard: <strong className="text-white">{ownedCars.length}</strong>
                 </p>
               </>
             )}
@@ -567,12 +616,13 @@ export function EkoSocialHUD({
 
             {phoneApp === 'map' && (
               <div className="space-y-1.5">
-                <p className="font-bold text-sky-300">Tap a place to set route line:</p>
+                <p className="font-bold text-sky-300">Tap a place to draw route line:</p>
                 {allPlaces.map((place) => (
                   <button
                     key={place.id}
                     type="button"
                     onClick={() => {
+                      onToggleHome?.(false, travelMode);
                       onSelectNavTarget?.(place);
                       setMapExpanded(true);
                     }}
@@ -586,7 +636,6 @@ export function EkoSocialHUD({
             )}
           </div>
 
-          {/* Phone Dock (House, Company, Bank, Map) */}
           <div className="grid grid-cols-4 border-t border-slate-800 bg-slate-900 p-1.5 gap-1">
             <button
               type="button"
