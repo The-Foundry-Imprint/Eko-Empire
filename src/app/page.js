@@ -239,15 +239,6 @@ const [ownedHouses, setOwnedHouses] = useState({});
     setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
   };
 
-  const handleTransferVault = (direction, amount) => {
-    if (direction === 'deposit' && cash >= amount) {
-      setCash((c) => c - amount);
-      setVault((v) => v + amount);
-    } else if (direction === 'withdraw' && vault >= amount) {
-      setVault((v) => v - amount);
-      setCash((c) => c + amount);
-    }
-  };
   const showToast = (msg) => {
     setStatusToast(msg);
     setTimeout(() => setStatusToast(''), 2800);
