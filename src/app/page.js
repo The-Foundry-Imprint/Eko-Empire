@@ -65,6 +65,7 @@ export default function EkoEmpireGame() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   const [activeZone, setActiveZone] = useState('none');
+  const [enteredZone, setEnteredZone] = useState(null);
   const [bumpAlert, setBumpAlert] = useState(false);
   const [statusToast, setStatusToast] = useState('');
 
@@ -303,6 +304,27 @@ export default function EkoEmpireGame() {
   };
 const handleEnterLocation = (zone) => {
   if (!zone || zone === 'none') return;
+  setEnteredZone(zone);
+};
+
+const handleZoneAction = (zone, actionType) => {
+  const rewards = {
+    tycoon: { cash: 8500, msg: 'Ran a full shift at Yaba Suya & Logistics HQ!' },
+    bank: { cash: 3000, msg: 'Completed VIP client teller task at Eko Bank!' },
+    market: { cash: 6000, msg: 'Hustled wholesale stock at Balogun & Ikeja Market!' },
+    car_park: { cash: 4500, msg: 'Dispatched passengers at Oshodi Motor Park!' },
+    game_spot: { cash: 5000, msg: 'Won a high-stakes arcade tournament in Yaba!' },
+    hotel: { cash: 7000, msg: 'Hosted VIP guests at VI Grand Hotel!' },
+    resort: { cash: 6500, msg: 'Curated beachside vibes at Lekki Resort!' },
+    club: { cash: 7500, msg: 'Worked the night crowd at Eko Vibes Nightclub!' },
+    mosque: { cash: 1500, msg: 'Found peace & community blessing at Central Mosque.' },
+    church: { cash: 1500, msg: 'Found peace & community blessing at Grace Cathedral.' },
+  };
+  const r = rewards[zone] || { cash: 2500, msg: 'Completed activity in Eko!' };
+  const bonus = actionType === 'grind' ? Math.round(r.cash * 1.25) : r.cash;
+  setCash((c) => c + bonus);
+  showToast(`${r.msg} +₦${bonus.toLocaleString()}`);
+};
 
   const payouts = {
     tycoon: { amount: 7500, label: 'Completed Company Shift at Yaba HQ' },
@@ -463,7 +485,59 @@ const handleEnterLocation = (zone) => {
         }}
         onUpgradeCompany={handleUpgradeCompany}
       />
-
+{enteredZone && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3">
+            <div className="flex justify-between items-center">
+              <h2 className="text-base font-extrabold text-emerald-400 uppercase">
+                {enteredZone.replace('_', ' ')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEnteredZone(null)}
+                className="p-1.5 bg-slate-800 rounded-full cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300">
+              You stepped inside. Pick what you want to do right now:
+            </p>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  handleZoneAction(enteredZone, 'quick');
+                  setEnteredZone(null);
+                }}
+                className="w-full py-2.5 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-left cursor-pointer"
+              >
+                💼 Quick Gig / Hustle (Earn Cash)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleZoneAction(enteredZone, 'grind');
+                  setEnteredZone(null);
+                }}
+                className="w-full py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs text-left cursor-pointer"
+              >
+                🔥 Overtime Boss Grind (+25% Payout)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnteredZone(null);
+                  handleToggleHome(true, 'walk');
+                }}
+                className="w-full py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-purple-200 font-bold text-xs text-left cursor-pointer"
+              >
+                🏡 Head Back Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {activeZone === 'store' && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl">
