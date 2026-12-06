@@ -2,21 +2,15 @@
 
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, ContactShadows, Text } from '@react-three/drei';
+import { Environment, ContactShadows, Text, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { PolyModel } from './PolyModel';
 import { supabase } from '../lib/supabase';
 
-// Lagos landmarks & interactive zones
-// Each item has:
-// - pos: [x, y, z] of the 3D landmark
-// - zonePos: [x, y, z] of the glowing drive-in ring
-// - halfW, halfD: collision box half-extents so cars cannot drive through buildings
 export const LAGOS_LANDMARKS = [
-  // Core Tycoon & Bank
   {
     id: 'tycoon',
-    category: 'Empire HQ',
+    category: 'Company HQ',
     name: 'Yaba Suya & Logistics HQ',
     url: '/models/suya-shop.glb',
     pos: [-18, 0, -18],
@@ -40,8 +34,6 @@ export const LAGOS_LANDMARKS = [
     color: '#34d399',
     fallbackSize: [8, 9, 7.5],
   },
-
-  // Market & Car Park
   {
     id: 'market',
     category: 'Market',
@@ -68,8 +60,6 @@ export const LAGOS_LANDMARKS = [
     color: '#facc15',
     fallbackSize: [11, 3.2, 8.5],
   },
-
-  // Station & Game Spot
   {
     id: 'station',
     category: 'Station',
@@ -96,8 +86,6 @@ export const LAGOS_LANDMARKS = [
     color: '#c084fc',
     fallbackSize: [8, 5.5, 7],
   },
-
-  // Hotels, Resorts & Clubs
   {
     id: 'hotel',
     category: 'Hotel',
@@ -137,8 +125,6 @@ export const LAGOS_LANDMARKS = [
     color: '#fb7185',
     fallbackSize: [9, 6, 8],
   },
-
-  // Mosques & Churches
   {
     id: 'mosque',
     category: 'Mosque',
@@ -165,46 +151,8 @@ export const LAGOS_LANDMARKS = [
     color: '#93c5fd',
     fallbackSize: [9, 9.5, 10.5],
   },
-
-  // Extra City Towers (Collision-only skyline blocks)
-  {
-    id: 'sky1',
-    category: 'Tower',
-    name: 'Eko Atlantic Tower',
-    url: '/models/skyscraper.glb',
-    pos: [-28, 0, 4],
-    zonePos: null,
-    scale: 2.5,
-    halfW: 4.8,
-    halfD: 4.8,
-    color: '#60a5fa',
-    fallbackSize: [8, 16, 8],
-  },
-  {
-    id: 'sky2',
-    category: 'Tower',
-    name: 'Marina Business Hub',
-    url: '/models/skyscraper-2.glb',
-    pos: [28, 0, 4],
-    zonePos: null,
-    scale: 2.5,
-    halfW: 4.8,
-    halfD: 4.8,
-    color: '#818cf8',
-    fallbackSize: [8, 14, 8],
-  },
 ];
 
-// Gentle green islands & park strips to soften the grid blocks
-const GREENERY_PLOTS = [
-  { pos: [-9, 0.02, 0], size: [6, 0.04, 6] },
-  { pos: [9, 0.02, 0], size: [6, 0.04, 6] },
-  { pos: [-30, 0.02, -32], size: [8, 0.04, 5] },
-  { pos: [30, 0.02, -32], size: [8, 0.04, 5] },
-  { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
-  { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
-];
-// Residential houses across Lagos districts that players can buy & own
 export const LAGOS_HOUSES = [
   {
     id: 'house_yaba_bungalow',
@@ -235,10 +183,10 @@ export const LAGOS_HOUSES = [
     fallbackSize: [7.8, 6.8, 7.2],
   },
   {
-    id: 'house_lekki_villa',
-    district: 'Lekki Phase 1 Lagoon',
-    name: 'Lekki Lagoon Villa',
-    price: 140000,
+    id: 'house_banana_villa',
+    district: 'Banana Island Waterfront',
+    name: 'Banana Island Villa',
+    price: 150000,
     url: '/models/house-villa.glb',
     pos: [42, 0, 4],
     zonePos: [34.5, 0.05, 4],
@@ -249,16 +197,71 @@ export const LAGOS_HOUSES = [
     fallbackSize: [9.0, 7.5, 8.4],
   },
 ];
-function resolveLandmarkCollisions(pos, radius = 1.55) {
-  let collided = false;
 
- for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
-    const bx = b.pos[0];
-    const bz = b.pos[2];
-    const minX = bx - b.halfW;
-    const maxX = bx + b.halfW;
-    const minZ = bz - b.halfD;
-    const maxZ = bz + b.halfD;
+export const HOME_FURNITURE_ITEMS = [
+  {
+    id: 'sofa_lounge',
+    name: 'Lagos Velvet Sofa',
+    category: 'Comfort',
+    price: 12000,
+    color: '#c084fc',
+    size: [2.6, 0.9, 1.1],
+    homePos: [-2.2, 0.45, -1.2],
+  },
+  {
+    id: 'smart_tv',
+    name: '65" Smart Media Wall',
+    category: 'Comfort',
+    price: 18000,
+    color: '#38bdf8',
+    size: [2.4, 1.3, 0.25],
+    homePos: [-2.2, 0.7, -3.5],
+  },
+  {
+    id: 'king_bed',
+    name: 'King Suite Bed',
+    category: 'Sleep',
+    price: 22000,
+    color: '#f472b6',
+    size: [2.2, 0.75, 2.4],
+    homePos: [2.5, 0.38, -2.4],
+  },
+  {
+    id: 'island_kitchen',
+    name: 'Chef Kitchen Island',
+    category: 'Kitchen',
+    price: 25000,
+    color: '#fbbf24',
+    size: [2.4, 0.95, 1.2],
+    homePos: [2.5, 0.48, 2.1],
+  },
+  {
+    id: 'palm_decor',
+    name: 'Indoor Palm & Rug Set',
+    category: 'Styles',
+    price: 8000,
+    color: '#34d399',
+    size: [1.2, 1.7, 1.2],
+    homePos: [-2.5, 0.85, 2.2],
+  },
+];
+
+const GREENERY_PLOTS = [
+  { pos: [-9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [-30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
+];
+
+function resolveCollisions(pos, radius = 1.55) {
+  let collided = false;
+  for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
+    const minX = b.pos[0] - b.halfW;
+    const maxX = b.pos[0] + b.halfW;
+    const minZ = b.pos[2] - b.halfD;
+    const maxZ = b.pos[2] + b.halfD;
 
     const closestX = THREE.MathUtils.clamp(pos.x, minX, maxX);
     const closestZ = THREE.MathUtils.clamp(pos.z, minZ, maxZ);
@@ -270,43 +273,25 @@ function resolveLandmarkCollisions(pos, radius = 1.55) {
     if (distSq < radius * radius) {
       collided = true;
       const dist = Math.sqrt(distSq);
-
       if (dist > 0.0001) {
         const overlap = radius - dist;
         pos.x += (dx / dist) * overlap;
         pos.z += (dz / dist) * overlap;
-      } else {
-        const penLeft = Math.abs(pos.x - minX);
-        const penRight = Math.abs(maxX - pos.x);
-        const penTop = Math.abs(pos.z - minZ);
-        const penBottom = Math.abs(maxZ - pos.z);
-        const minPen = Math.min(penLeft, penRight, penTop, penBottom);
-
-        if (minPen === penLeft) pos.x = minX - radius;
-        else if (minPen === penRight) pos.x = maxX + radius;
-        else if (minPen === penTop) pos.z = minZ - radius;
-        else pos.z = maxZ + radius;
       }
     }
   }
-
   return collided;
 }
 
 function moveTowards(current, target, maxDelta) {
-  if (Math.abs(target - current) <= maxDelta) {
-    return target;
-  }
+  if (Math.abs(target - current) <= maxDelta) return target;
   return current + Math.sign(target - current) * maxDelta;
 }
 
 function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
   const textRef = useRef();
-
   useFrame(({ camera }) => {
-    if (textRef.current) {
-      textRef.current.lookAt(camera.position);
-    }
+    if (textRef.current) textRef.current.lookAt(camera.position);
   });
 
   return (
@@ -324,16 +309,45 @@ function BillboardText({ position, fontSize, color, outlineWidth = 0.05, childre
   );
 }
 
-function PlayerCar({
+function WalkingAvatar({ color = '#38bdf8' }) {
+  return (
+    <group>
+      {/* Torso */}
+      <mesh position={[0, 1.05, 0]} castShadow>
+        <boxGeometry args={[0.7, 0.85, 0.4]} />
+        <meshStandardMaterial color={color} roughness={0.6} />
+      </mesh>
+      {/* Head */}
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.28, 16, 16]} />
+        <meshStandardMaterial color="#5c3a21" roughness={0.7} />
+      </mesh>
+      {/* Left & Right Legs */}
+      <mesh position={[-0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+function PlayerMover({
   playerName,
   onEnterZone,
   controls,
+  travelMode = 'drive',
+  isAtHome = false,
   onPositionBroadcast,
+  onPositionUpdate,
   onCollisionBump,
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
 }) {
-  const carRef = useRef();
+  const actorRef = useRef();
   const nameTextRef = useRef();
   const speedRef = useRef(0);
   const headingRef = useRef(0);
@@ -342,142 +356,151 @@ function PlayerCar({
   const bumpCooldownRef = useRef(0);
   const camTargetVec = useMemo(() => new THREE.Vector3(), []);
   const lookAtVec = useMemo(() => new THREE.Vector3(), []);
-
   const keysRef = useRef({ up: false, down: false, left: false, right: false });
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const onDown = (e) => {
       if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = true;
       if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = true;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = true;
     };
-    const handleKeyUp = (e) => {
+    const onUp = (e) => {
       if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = false;
       if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = false;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = false;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = false;
     };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
     };
   }, []);
 
   useFrame((state, rawDelta) => {
-    const car = carRef.current;
-    if (!car) return;
+    const actor = actorRef.current;
+    if (!actor) return;
 
     const dt = Math.min(rawDelta, 0.05);
     if (bumpCooldownRef.current > 0) {
       bumpCooldownRef.current = Math.max(0, bumpCooldownRef.current - dt);
     }
 
-    const gasPressed = Boolean(controls?.gas || keysRef.current.up);
-    const revPressed = Boolean(controls?.rev || keysRef.current.down);
+    const forwardPressed = Boolean(controls?.gas || controls?.forward || keysRef.current.up);
+    const revPressed = Boolean(controls?.rev || controls?.backward || keysRef.current.down);
     const leftPressed = Boolean(controls?.left || keysRef.current.left);
     const rightPressed = Boolean(controls?.right || keysRef.current.right);
 
-    const throttle = gasPressed ? 1 : revPressed ? -0.65 : 0;
+    const isWalking = travelMode === 'walk' || isAtHome;
+    const maxSpeed = isAtHome ? 5.5 : isWalking ? 8.5 : 24;
+    const accel = isWalking ? 24 : 32;
+    const drag = isWalking ? 8 : 4.5;
+
+    const throttle = forwardPressed ? 1 : revPressed ? -0.65 : 0;
     const steerInput = (leftPressed ? 1 : 0) - (rightPressed ? 1 : 0);
 
-    const maxSpeed = 24;
-    const accel = 32;
-    const brakeDecel = 38;
-    const drag = 4.5;
-
     if (throttle !== 0) {
-      const rate =
-        Math.sign(throttle) !== Math.sign(speedRef.current) && speedRef.current !== 0
-          ? brakeDecel
-          : accel;
-      speedRef.current += throttle * rate * dt;
-      speedRef.current = THREE.MathUtils.clamp(speedRef.current, -12, maxSpeed);
+      speedRef.current += throttle * accel * dt;
+      speedRef.current = THREE.MathUtils.clamp(speedRef.current, -maxSpeed * 0.5, maxSpeed);
     } else {
       speedRef.current = moveTowards(speedRef.current, 0, drag * dt);
     }
 
-    if (Math.abs(speedRef.current) > 0.15 && steerInput !== 0) {
+    if ((Math.abs(speedRef.current) > 0.1 || isWalking) && steerInput !== 0) {
+      const turnRate = isWalking ? 2.8 : 2.1;
       const reverseSign = speedRef.current >= 0 ? 1 : -1;
-      headingRef.current += steerInput * 2.1 * reverseSign * dt;
+      headingRef.current += steerInput * turnRate * reverseSign * dt;
     }
 
-    const forwardX = Math.sin(headingRef.current);
-    const forwardZ = Math.cos(headingRef.current);
-
-    const bound = 62;
-    car.position.x = THREE.MathUtils.clamp(
-      car.position.x + forwardX * speedRef.current * dt,
+    const bound = isAtHome ? 5.2 : 62;
+    actor.position.x = THREE.MathUtils.clamp(
+      actor.position.x + Math.sin(headingRef.current) * speedRef.current * dt,
       -bound,
       bound
     );
-    car.position.z = THREE.MathUtils.clamp(
-      car.position.z + forwardZ * speedRef.current * dt,
+    actor.position.z = THREE.MathUtils.clamp(
+      actor.position.z + Math.cos(headingRef.current) * speedRef.current * dt,
       -bound,
       bound
     );
 
-    const hitBuilding = resolveLandmarkCollisions(car.position, 1.55);
-    if (hitBuilding) {
-      speedRef.current *= -0.25;
-      if (bumpCooldownRef.current <= 0) {
-        bumpCooldownRef.current = 0.6;
-        onCollisionBump?.();
+    if (!isAtHome) {
+      const hitBuilding = resolveCollisions(actor.position, isWalking ? 0.9 : 1.55);
+      if (hitBuilding) {
+        speedRef.current *= -0.25;
+        if (bumpCooldownRef.current <= 0) {
+          bumpCooldownRef.current = 0.6;
+          onCollisionBump?.();
+        }
       }
     }
 
-    car.rotation.y = headingRef.current + Math.PI;
+    actor.rotation.y = headingRef.current + Math.PI;
 
-    // Chase camera behind car
-    const camDist = 11;
-    const camHeight = 6.5;
-    const desiredCamX = car.position.x - Math.sin(headingRef.current) * camDist;
-    const desiredCamZ = car.position.z - Math.cos(headingRef.current) * camDist;
+    // Camera framing: cozy isometric home view when at home, chase camera outside
+    if (isAtHome) {
+      camTargetVec.set(actor.position.x + 7.5, 7.5, actor.position.z + 8.5);
+      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-6 * dt));
+      lookAtVec.set(actor.position.x, 0.8, actor.position.z);
+      state.camera.lookAt(lookAtVec);
+    } else {
+      const camDist = isWalking ? 7.5 : 11;
+      const camHeight = isWalking ? 4.2 : 6.5;
+      camTargetVec.set(
+        actor.position.x - Math.sin(headingRef.current) * camDist,
+        actor.position.y + camHeight,
+        actor.position.z - Math.cos(headingRef.current) * camDist
+      );
+      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
+      lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
+      state.camera.lookAt(lookAtVec);
+    }
 
-    camTargetVec.set(desiredCamX, car.position.y + camHeight, desiredCamZ);
-    state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
-
-    lookAtVec.set(car.position.x, car.position.y + 1.2, car.position.z);
-    state.camera.lookAt(lookAtVec);
     nameTextRef.current?.lookAt(state.camera.position);
 
-    // Check drive-in zones
-    let currentZone = 'none';
-   for (const item of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
-      if (!item.zonePos) continue;
-      const dx = car.position.x - item.zonePos[0];
-      const dz = car.position.z - item.zonePos[2];
-      if (Math.hypot(dx, dz) < 4.2) {
-        currentZone = item.id;
-        break;
+    if (!isAtHome) {
+      let currentZone = 'none';
+      for (const item of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
+        if (!item.zonePos) continue;
+        const dist = Math.hypot(
+          actor.position.x - item.zonePos[0],
+          actor.position.z - item.zonePos[2]
+        );
+        if (dist < 4.2) {
+          currentZone = item.id;
+          break;
+        }
+      }
+      if (currentZone !== lastZoneRef.current) {
+        lastZoneRef.current = currentZone;
+        onEnterZone?.(currentZone);
       }
     }
 
-    if (currentZone !== lastZoneRef.current) {
-      lastZoneRef.current = currentZone;
-      onEnterZone?.(currentZone);
-    }
-
-    // Broadcast player position ~10 times per second
     const now = state.clock.elapsedTime;
     if (now - lastBroadcastRef.current > 0.1) {
       lastBroadcastRef.current = now;
-      onPositionBroadcast?.({
-        x: Number(car.position.x.toFixed(2)),
-        z: Number(car.position.z.toFixed(2)),
+      const posPayload = {
+        x: Number(actor.position.x.toFixed(2)),
+        z: Number(actor.position.z.toFixed(2)),
         rotY: Number(headingRef.current.toFixed(2)),
-      });
+        mode: isWalking ? 'walk' : 'drive',
+      };
+      onPositionUpdate?.(posPayload);
+      onPositionBroadcast?.({ name: playerName, ...posPayload });
     }
   });
 
+  const isWalking = travelMode === 'walk' || isAtHome;
+
   return (
-    <group ref={carRef} position={[0, 0, 6]}>
+    <group ref={actorRef} position={[0, 0, isAtHome ? 1.5 : 6]}>
       <Text
         ref={nameTextRef}
-        position={[0, 2.8, 0]}
-        fontSize={0.58}
+        position={[0, isWalking ? 2.35 : 2.8, 0]}
+        fontSize={0.55}
         color="#f8fafc"
         anchorX="center"
         outlineWidth={0.05}
@@ -485,12 +508,17 @@ function PlayerCar({
       >
         {playerName}
       </Text>
-      <PolyModel
-        url={carModelUrl}
-        scale={1.2}
-        fallbackColor={carColor}
-        fallbackSize={[2.1, 1.1, 4.2]}
-      />
+
+      {isWalking ? (
+        <WalkingAvatar color={carColor} />
+      ) : (
+        <PolyModel
+          url={carModelUrl}
+          scale={1.2}
+          fallbackColor={carColor}
+          fallbackSize={[2.1, 1.1, 4.2]}
+        />
+      )}
     </group>
   );
 }
@@ -499,17 +527,23 @@ export function CityCanvas({
   playerName,
   onEnterZone,
   controls,
-  onCollisionBump,
+  travelMode = 'drive',
+  isAtHome = false,
+  ownedFurniture = [],
+  ownedCars = ['danfo'],
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
   ownedHouses = {},
+  navTarget = null,
+  playerPos = { x: 0, z: 6, rotY: 0 },
+  onPlayerPositionChange,
+  onCollisionBump,
 }) {
   const [otherPlayers, setOtherPlayers] = useState({});
   const channelRef = useRef(null);
 
   useEffect(() => {
     if (!supabase) return;
-
     const channel = supabase.channel('lagos-city-live', {
       config: { broadcast: { self: false } },
     });
@@ -517,10 +551,7 @@ export function CityCanvas({
     channel
       .on('broadcast', { event: 'player-move' }, ({ payload }) => {
         if (!payload?.name) return;
-        setOtherPlayers((prev) => ({
-          ...prev,
-          [payload.name]: payload,
-        }));
+        setOtherPlayers((prev) => ({ ...prev, [payload.name]: payload }));
       })
       .subscribe();
 
@@ -530,175 +561,205 @@ export function CityCanvas({
     };
   }, []);
 
-  const handleBroadcast = ({ x, z, rotY }) => {
+  const handleBroadcast = (payload) => {
     channelRef.current?.send({
       type: 'broadcast',
       event: 'player-move',
-      payload: { name: playerName, x, z, rotY },
+      payload,
     });
   };
 
+  const floorRoutePoints = useMemo(() => {
+    if (!navTarget || isAtHome) return null;
+    const start = [playerPos.x || 0, 0.08, playerPos.z || 6];
+    const mid = [navTarget.pos[0], 0.08, start[2]];
+    const end = [navTarget.pos[0], 0.08, navTarget.pos[2]];
+    return [start, mid, end];
+  }, [navTarget, isAtHome, playerPos.x, playerPos.z]);
+
   return (
     <div className="w-full h-full">
-      <Canvas shadows camera={{ position: [0, 12, 22], fov: 50 }}>
-        {/* Soothing Coastal Twilight Sky & Warm Horizon Fog */}
+      <Canvas shadows camera={{ position: [8, 8, 10], fov: 50 }}>
         <color attach="background" args={['#1b263b']} />
         <fog attach="fog" args={['#243447', 52, 145]} />
 
-        {/* Balanced Daylight-Twilight Lighting */}
         <hemisphereLight args={['#bae6fd', '#2f3e46', 0.65]} />
         <ambientLight intensity={0.55} color="#fff7ed" />
-        <directionalLight
-          position={[32, 48, 26]}
-          intensity={1.35}
-          color="#ffedd5"
-          castShadow
-        />
+        <directionalLight position={[32, 48, 26]} intensity={1.35} color="#ffedd5" castShadow />
         <Environment preset="city" />
 
-        {/* Soothing District Base Ground */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[180, 180]} />
-          <meshStandardMaterial color="#273542" roughness={0.9} />
-        </mesh>
+        {isAtHome ? (
+          /* HOME COMPOUND & FURNISHED INTERIOR VIEW */
+          <group>
+            {/* Garden Lawn */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[60, 60]} />
+              <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+            </mesh>
 
-        {/* Main Paved Avenues (North-South & East-West) */}
-        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[10, 132]} />
-          <meshStandardMaterial color="#1f2733" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[132, 10]} />
-          <meshStandardMaterial color="#1f2733" roughness={0.85} />
-        </mesh>
+            {/* House Floor */}
+            <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[12, 10]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
+            </mesh>
 
-        {/* Subtle Road Grid & Calm Street Lines */}
-        <gridHelper args={[128, 16, '#475569', '#334155']} position={[0, 0.01, 0]} />
+            {/* Cutaway Back & Left Walls */}
+            <mesh position={[0, 1.3, -5]} castShadow receiveShadow>
+              <boxGeometry args={[12, 2.6, 0.25]} />
+              <meshStandardMaterial color="#334155" roughness={0.75} />
+            </mesh>
+            <mesh position={[-6, 1.3, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.25, 2.6, 10]} />
+              <meshStandardMaterial color="#334155" roughness={0.75} />
+            </mesh>
 
-        {/* Soft Greenery & Median Plots */}
-        {GREENERY_PLOTS.map((plot, idx) => (
-          <mesh key={idx} position={plot.pos} receiveShadow>
-            <boxGeometry args={plot.size} />
-            <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
-          </mesh>
-        ))}
+            {/* Bought Furniture & Decorations Placed Inside Home */}
+            {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => (
+              <mesh key={item.id} position={item.homePos} castShadow receiveShadow>
+                <boxGeometry args={item.size} />
+                <meshStandardMaterial color={item.color} roughness={0.6} />
+              </mesh>
+            ))}
 
-        {/* Calm Lagos Lagoon Edge Along the South Horizon */}
-        <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[180, 26]} />
-          <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
-        </mesh>
+            {/* Bought Cars Parked Outside in the Home Yard */}
+            {ownedCars.map((carId, idx) => (
+              <mesh
+                key={carId}
+                position={[-4 + idx * 3.4, 0.55, 7.5]}
+                castShadow
+              >
+                <boxGeometry args={[2.0, 1.0, 3.8]} />
+                <meshStandardMaterial
+                  color={idx === 0 ? carColor : '#60a5fa'}
+                  roughness={0.4}
+                />
+              </mesh>
+            ))}
 
-        {/* All Lagos Landmarks + Drive-In Zones */}
-        {LAGOS_LANDMARKS.map((item) => (
-          <group key={item.id}>
-            <PolyModel
-              url={item.url}
-              position={item.pos}
-              scale={item.scale}
-              fallbackColor={item.color}
-              fallbackSize={item.fallbackSize}
-            />
-
-            {/* Landmark Title Floating Above Building */}
-            <BillboardText
-              position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
-              fontSize={0.68}
-              color="#f8fafc"
-              outlineWidth={0.05}
-            >
-              {`${item.category}: ${item.name}`}
+            <BillboardText position={[0, 3.2, -4.5]} fontSize={0.65} color="#f8fafc">
+              {`${playerName}'s Home (${ownedFurniture.length} items)`}
             </BillboardText>
-
-            {/* Glowing Drive-In Ring */}
-            {item.zonePos && (
-              <group position={item.zonePos}>
-                <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[2.9, 3.6, 32]} />
-                  <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
-                </mesh>
-                <BillboardText
-                  position={[0, 1.35, 0]}
-                  fontSize={0.52}
-                  color={item.color}
-                  outlineWidth={0.04}
-                >
-                  {item.name.toUpperCase()}
-                </BillboardText>
-              </group>
-            )}
           </group>
-        ))}
-{/* Buyable Houses & Ownership Labels */}
-{LAGOS_HOUSES.map((house) => {
-  const owner = ownedHouses[house.id];
-  const ringColor = owner ? '#4ade80' : house.color;
+        ) : (
+          /* LAGOS STREET & DISTRICTS VIEW */
+          <group>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[180, 180]} />
+              <meshStandardMaterial color="#273542" roughness={0.9} />
+            </mesh>
 
-  return (
-    <group key={house.id}>
-      <PolyModel
-        url={house.url}
-        position={house.pos}
-        scale={house.scale}
-        fallbackColor={house.color}
-        fallbackSize={house.fallbackSize}
-      />
+            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[10, 132]} />
+              <meshStandardMaterial color="#1f2733" roughness={0.85} />
+            </mesh>
+            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[132, 10]} />
+              <meshStandardMaterial color="#1f2733" roughness={0.85} />
+            </mesh>
 
-      <BillboardText
-        position={[house.pos[0], house.fallbackSize[1] + 1.3, house.pos[2]]}
-        fontSize={0.62}
-        color="#f8fafc"
-        outlineWidth={0.05}
-      >
-        {owner
-          ? `${house.name} (Owned by ${owner})`
-          : `${house.name} — ₦${house.price.toLocaleString()}`}
-      </BillboardText>
+            <gridHelper args={[128, 16, '#475569', '#334155']} position={[0, 0.01, 0]} />
 
-      {house.zonePos && (
-        <group position={house.zonePos}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[2.6, 3.3, 32]} />
-            <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} />
-          </mesh>
-          <BillboardText
-            position={[0, 1.25, 0]}
-            fontSize={0.48}
-            color={ringColor}
-            outlineWidth={0.04}
-          >
-            {owner ? `HOME: ${owner.toUpperCase()}` : `BUY ₦${house.price.toLocaleString()}`}
-          </BillboardText>
-        </group>
-      )}
-    </group>
-  );
-})}
-        {/* Player Car */}
-        <PlayerCar
+            {GREENERY_PLOTS.map((plot, idx) => (
+              <mesh key={idx} position={plot.pos} receiveShadow>
+                <boxGeometry args={plot.size} />
+                <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+              </mesh>
+            ))}
+
+            <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[180, 26]} />
+              <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
+            </mesh>
+
+            {/* 3D Road Line Guiding User to Tapped Map Destination */}
+            {floorRoutePoints && (
+              <>
+                <Line
+                  points={floorRoutePoints}
+                  color="#38bdf8"
+                  lineWidth={5}
+                />
+                <mesh position={[navTarget.pos[0], 0.12, navTarget.pos[2]]}>
+                  <cylinderGeometry args={[1.6, 1.6, 0.25, 24]} />
+                  <meshBasicMaterial color="#38bdf8" />
+                </mesh>
+              </>
+            )}
+
+            {LAGOS_LANDMARKS.map((item) => (
+              <group key={item.id}>
+                <PolyModel
+                  url={item.url}
+                  position={item.pos}
+                  scale={item.scale}
+                  fallbackColor={item.color}
+                  fallbackSize={item.fallbackSize}
+                />
+                <BillboardText
+                  position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+                  fontSize={0.68}
+                  color="#f8fafc"
+                >
+                  {`${item.category}: ${item.name}`}
+                </BillboardText>
+                {item.zonePos && (
+                  <group position={item.zonePos}>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                      <ringGeometry args={[2.9, 3.6, 32]} />
+                      <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
+                    </mesh>
+                  </group>
+                )}
+              </group>
+            ))}
+
+            {LAGOS_HOUSES.map((house) => {
+              const owner = ownedHouses[house.id];
+              return (
+                <group key={house.id}>
+                  <PolyModel
+                    url={house.url}
+                    position={house.pos}
+                    scale={house.scale}
+                    fallbackColor={house.color}
+                    fallbackSize={house.fallbackSize}
+                  />
+                  <BillboardText
+                    position={[house.pos[0], house.fallbackSize[1] + 1.3, house.pos[2]]}
+                    fontSize={0.6}
+                    color="#f8fafc"
+                  >
+                    {owner
+                      ? `${house.name} (${owner})`
+                      : `${house.name} — ₦${house.price.toLocaleString()}`}
+                  </BillboardText>
+                </group>
+              );
+            })}
+
+            {Object.values(otherPlayers).map((p) => (
+              <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
+                <BillboardText position={[0, 2.5, 0]} fontSize={0.5} color="#7dd3fc">
+                  {p.name}
+                </BillboardText>
+                <WalkingAvatar color="#38bdf8" />
+              </group>
+            ))}
+          </group>
+        )}
+
+        <PlayerMover
           playerName={playerName}
           onEnterZone={onEnterZone}
           controls={controls}
+          travelMode={travelMode}
+          isAtHome={isAtHome}
+          onPositionUpdate={onPlayerPositionChange}
           onPositionBroadcast={handleBroadcast}
           onCollisionBump={onCollisionBump}
           carColor={carColor}
           carModelUrl={carModelUrl}
         />
-
-        {/* Other Live Multiplayer Cars */}
-        {Object.values(otherPlayers).map((p) => (
-          <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
-            <BillboardText position={[0, 2.8, 0]} fontSize={0.5} color="#7dd3fc" outlineWidth={0.04}>
-              {p.name}
-            </BillboardText>
-            <PolyModel
-              url="/models/player-car.glb"
-              scale={1.2}
-              fallbackColor="#38bdf8"
-              fallbackSize={[2.1, 1.1, 4.2]}
-            />
-          </group>
-        ))}
 
         <ContactShadows position={[0, 0.02, 0]} opacity={0.35} scale={90} blur={2.2} />
       </Canvas>
