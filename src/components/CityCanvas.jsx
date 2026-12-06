@@ -207,6 +207,10 @@ export const HOME_FURNITURE_ITEMS = [
     color: '#c084fc',
     size: [2.6, 0.9, 1.1],
     homePos: [-2.2, 0.45, -1.2],
+    actionLabel: 'Sit & Chill',
+    rewardCash: 1500,
+    comfortGain: 15,
+    statusText: 'Chilling on the velvet sofa',
   },
   {
     id: 'smart_tv',
@@ -216,6 +220,10 @@ export const HOME_FURNITURE_ITEMS = [
     color: '#38bdf8',
     size: [2.4, 1.3, 0.25],
     homePos: [-2.2, 0.7, -3.5],
+    actionLabel: 'Watch & Vibe',
+    rewardCash: 2500,
+    comfortGain: 20,
+    statusText: 'Watching Afrobeats & football highlights',
   },
   {
     id: 'king_bed',
@@ -225,6 +233,10 @@ export const HOME_FURNITURE_ITEMS = [
     color: '#f472b6',
     size: [2.2, 0.75, 2.4],
     homePos: [2.5, 0.38, -2.4],
+    actionLabel: 'Power Nap',
+    rewardCash: 2000,
+    comfortGain: 25,
+    statusText: 'Resting in the king suite',
   },
   {
     id: 'island_kitchen',
@@ -234,6 +246,10 @@ export const HOME_FURNITURE_ITEMS = [
     color: '#fbbf24',
     size: [2.4, 0.95, 1.2],
     homePos: [2.5, 0.48, 2.1],
+    actionLabel: 'Cook & Sell',
+    rewardCash: 4500,
+    comfortGain: 15,
+    statusText: 'Cooking jollof & suya plates at the island',
   },
   {
     id: 'palm_decor',
@@ -243,6 +259,10 @@ export const HOME_FURNITURE_ITEMS = [
     color: '#34d399',
     size: [1.2, 1.7, 1.2],
     homePos: [-2.5, 0.85, 2.2],
+    actionLabel: 'Enjoy Decor',
+    rewardCash: 1000,
+    comfortGain: 10,
+    statusText: 'Admiring the indoor palm & rug setup',
   },
 ];
 
@@ -312,17 +332,14 @@ function BillboardText({ position, fontSize, color, outlineWidth = 0.05, childre
 function WalkingAvatar({ color = '#38bdf8' }) {
   return (
     <group>
-      {/* Torso */}
       <mesh position={[0, 1.05, 0]} castShadow>
         <boxGeometry args={[0.7, 0.85, 0.4]} />
         <meshStandardMaterial color={color} roughness={0.6} />
       </mesh>
-      {/* Head */}
       <mesh position={[0, 1.72, 0]} castShadow>
         <sphereGeometry args={[0.28, 16, 16]} />
         <meshStandardMaterial color="#5c3a21" roughness={0.7} />
       </mesh>
-      {/* Left & Right Legs */}
       <mesh position={[-0.18, 0.35, 0]} castShadow>
         <boxGeometry args={[0.24, 0.7, 0.28]} />
         <meshStandardMaterial color="#1e293b" roughness={0.8} />
@@ -339,8 +356,8 @@ function PlayerMover({
   playerName,
   onEnterZone,
   controls,
-  travelMode = 'drive',
-  isAtHome = false,
+  travelMode = 'walk',
+  isAtHome = true,
   onPositionBroadcast,
   onPositionUpdate,
   onCollisionBump,
@@ -414,7 +431,7 @@ function PlayerMover({
       headingRef.current += steerInput * turnRate * reverseSign * dt;
     }
 
-    const bound = isAtHome ? 5.2 : 62;
+    const bound = isAtHome ? 5.0 : 62;
     actor.position.x = THREE.MathUtils.clamp(
       actor.position.x + Math.sin(headingRef.current) * speedRef.current * dt,
       -bound,
@@ -439,7 +456,6 @@ function PlayerMover({
 
     actor.rotation.y = headingRef.current + Math.PI;
 
-    // Camera framing: cozy isometric home view when at home, chase camera outside
     if (isAtHome) {
       camTargetVec.set(actor.position.x + 7.5, 7.5, actor.position.z + 8.5);
       state.camera.position.lerp(camTargetVec, 1 - Math.exp(-6 * dt));
@@ -527,9 +543,10 @@ export function CityCanvas({
   playerName,
   onEnterZone,
   controls,
-  travelMode = 'drive',
-  isAtHome = false,
+  travelMode = 'walk',
+  isAtHome = true,
   ownedFurniture = [],
+  activeHomeActivity = null,
   ownedCars = ['danfo'],
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
@@ -589,21 +606,17 @@ export function CityCanvas({
         <Environment preset="city" />
 
         {isAtHome ? (
-          /* HOME COMPOUND & FURNISHED INTERIOR VIEW */
           <group>
-            {/* Garden Lawn */}
             <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[60, 60]} />
               <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
             </mesh>
 
-            {/* House Floor */}
             <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[12, 10]} />
               <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
             </mesh>
 
-            {/* Cutaway Back & Left Walls */}
             <mesh position={[0, 1.3, -5]} castShadow receiveShadow>
               <boxGeometry args={[12, 2.6, 0.25]} />
               <meshStandardMaterial color="#334155" roughness={0.75} />
@@ -613,15 +626,36 @@ export function CityCanvas({
               <meshStandardMaterial color="#334155" roughness={0.75} />
             </mesh>
 
-            {/* Bought Furniture & Decorations Placed Inside Home */}
-            {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => (
-              <mesh key={item.id} position={item.homePos} castShadow receiveShadow>
-                <boxGeometry args={item.size} />
-                <meshStandardMaterial color={item.color} roughness={0.6} />
-              </mesh>
-            ))}
+            {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => {
+              const isActive = activeHomeActivity === item.id;
+              return (
+                <group key={item.id}>
+                  <mesh position={item.homePos} castShadow receiveShadow>
+                    <boxGeometry args={item.size} />
+                    <meshStandardMaterial
+                      color={item.color}
+                      emissive={isActive ? item.color : '#000000'}
+                      emissiveIntensity={isActive ? 0.35 : 0}
+                      roughness={0.6}
+                    />
+                  </mesh>
+                  {isActive && (
+                    <BillboardText
+                      position={[
+                        item.homePos[0],
+                        item.homePos[1] + item.size[1] + 0.55,
+                        item.homePos[2],
+                      ]}
+                      fontSize={0.42}
+                      color="#fde047"
+                    >
+                      {item.statusText}
+                    </BillboardText>
+                  )}
+                </group>
+              );
+            })}
 
-            {/* Bought Cars Parked Outside in the Home Yard */}
             {ownedCars.map((carId, idx) => (
               <mesh
                 key={carId}
@@ -641,7 +675,6 @@ export function CityCanvas({
             </BillboardText>
           </group>
         ) : (
-          /* LAGOS STREET & DISTRICTS VIEW */
           <group>
             <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[180, 180]} />
@@ -671,14 +704,9 @@ export function CityCanvas({
               <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
             </mesh>
 
-            {/* 3D Road Line Guiding User to Tapped Map Destination */}
             {floorRoutePoints && (
               <>
-                <Line
-                  points={floorRoutePoints}
-                  color="#38bdf8"
-                  lineWidth={5}
-                />
+                <Line points={floorRoutePoints} color="#38bdf8" lineWidth={5} />
                 <mesh position={[navTarget.pos[0], 0.12, navTarget.pos[2]]}>
                   <cylinderGeometry args={[1.6, 1.6, 0.25, 24]} />
                   <meshBasicMaterial color="#38bdf8" />
