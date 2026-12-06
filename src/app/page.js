@@ -1,669 +1,796 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { CityCanvas } from '../components/CityCanvas';
-import { EkoSocialHUD } from '../components/EkoSocialHUD';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, ContactShadows, Text, Line } from '@react-three/drei';
+import * as THREE from 'three';
+import { PolyModel } from './PolyModel';
 import { supabase } from '../lib/supabase';
-import { Gem, X, Copy, Clock } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
-
-const CAR_PARK_RIDES = [
-  { id: 'danfo', name: 'Yellow Hustler Coupe', color: '#eab308', price: 0, modelUrl: '/models/player-car.glb' },
-  { id: 'camaro', name: 'VI Muscle Camaro', color: '#38bdf8', price: 40000, modelUrl: '/models/camaro.glb' },
-  { id: 'convertible', name: 'Lekki Cruiser Convertible', color: '#ec4899', price: 85000, modelUrl: '/models/convertible.glb' },
-  { id: 'suv', name: 'Ikoyi Boss SUV', color: '#f97316', price: 120000, modelUrl: '/models/suv.glb' },
-  { id: 'moto', name: 'Okada / Street Bike', color: '#22c55e', price: 25000, modelUrl: '/models/motorcycle.glb' },
+export const LAGOS_LANDMARKS = [
+  {
+    id: 'tycoon',
+    category: 'Company HQ',
+    name: 'Yaba Suya & Logistics HQ',
+    url: '/models/suya-shop.glb',
+    pos: [-18, 0, -18],
+    zonePos: [-18, 0.05, -10.5],
+    scale: 2,
+    halfW: 4.5,
+    halfD: 4.0,
+    color: '#fb923c',
+    fallbackSize: [7.5, 5, 6.5],
+  },
+  {
+    id: 'bank',
+    category: 'Bank',
+    name: 'Eko Safe Vault Bank',
+    url: '/models/bank-building.glb',
+    pos: [18, 0, -18],
+    zonePos: [18, 0.05, -10.5],
+    scale: 2,
+    halfW: 4.8,
+    halfD: 4.5,
+    color: '#34d399',
+    fallbackSize: [8, 9, 7.5],
+  },
+  {
+    id: 'market',
+    category: 'Market',
+    name: 'Balogun & Ikeja Market',
+    url: '/models/market.glb',
+    pos: [-42, 0, -18],
+    zonePos: [-42, 0.05, -9.5],
+    scale: 2.2,
+    halfW: 6.2,
+    halfD: 5.0,
+    color: '#fbbf24',
+    fallbackSize: [11, 4.5, 9],
+  },
+  {
+    id: 'car_park',
+    category: 'Car Park',
+    name: 'Oshodi Motor Park',
+    url: '/models/car-park.glb',
+    pos: [-42, 0, 18],
+    zonePos: [-42, 0.05, 10.5],
+    scale: 2.2,
+    halfW: 6.2,
+    halfD: 4.8,
+    color: '#facc15',
+    fallbackSize: [11, 3.2, 8.5],
+  },
+  {
+    id: 'station',
+    category: 'Station',
+    name: 'Lagos Rail & Fuel Station',
+    url: '/models/station.glb',
+    pos: [0, 0, -44],
+    zonePos: [0, 0.05, -35.5],
+    scale: 2.2,
+    halfW: 6.5,
+    halfD: 4.5,
+    color: '#7dd3fc',
+    fallbackSize: [12, 5, 8],
+  },
+  {
+    id: 'game_spot',
+    category: 'Game Spot',
+    name: 'Yaba Arcade & Game Spot',
+    url: '/models/game-spot.glb',
+    pos: [0, 0, -22],
+    zonePos: [0, 0.05, -15],
+    scale: 2,
+    halfW: 4.6,
+    halfD: 4.2,
+    color: '#c084fc',
+    fallbackSize: [8, 5.5, 7],
+  },
+  {
+    id: 'hotel',
+    category: 'Hotel',
+    name: 'VI Grand Hotel',
+    url: '/models/hotel.glb',
+    pos: [42, 0, -18],
+    zonePos: [42, 0.05, -9.5],
+    scale: 2.4,
+    halfW: 5.5,
+    halfD: 5.5,
+    color: '#f472b6',
+    fallbackSize: [9.5, 13, 9.5],
+  },
+  {
+    id: 'resort',
+    category: 'Resort',
+    name: 'Lekki Beach & Lagoon Resort',
+    url: '/models/resort.glb',
+    pos: [42, 0, 22],
+    zonePos: [42, 0.05, 13.5],
+    scale: 2.4,
+    halfW: 6.5,
+    halfD: 5.5,
+    color: '#2dd4bf',
+    fallbackSize: [11.5, 5.5, 9.5],
+  },
+  {
+    id: 'club',
+    category: 'Club',
+    name: 'Eko Vibes Nightclub',
+    url: '/models/club.glb',
+    pos: [20, 0, 26],
+    zonePos: [20, 0.05, 18.5],
+    scale: 2.1,
+    halfW: 5.0,
+    halfD: 4.6,
+    color: '#fb7185',
+    fallbackSize: [9, 6, 8],
+  },
+  {
+    id: 'mosque',
+    category: 'Mosque',
+    name: 'Lagos Central Mosque',
+    url: '/models/mosque.glb',
+    pos: [-20, 0, 26],
+    zonePos: [-20, 0.05, 18.5],
+    scale: 2.2,
+    halfW: 5.5,
+    halfD: 5.2,
+    color: '#4ade80',
+    fallbackSize: [9.5, 8, 9],
+  },
+  {
+    id: 'church',
+    category: 'Church',
+    name: 'Lagos Grace Cathedral',
+    url: '/models/church.glb',
+    pos: [0, 0, 38],
+    zonePos: [0, 0.05, 30.5],
+    scale: 2.2,
+    halfW: 5.2,
+    halfD: 5.8,
+    color: '#93c5fd',
+    fallbackSize: [9, 9.5, 10.5],
+  },
 ];
 
-const TOPUP_PACKS = [
+export const LAGOS_HOUSES = [
   {
-    id: 'starter',
-    name: 'Starter Hustler Pack',
-    bonus: '+50 Gems & ₦100,000 Cash',
-    ngnPrice: 1000,
-    usdPrice: 1,
-    gems: 50,
-    cashBonus: 100000,
+    id: 'house_yaba_bungalow',
+    district: 'Yaba Quiet Close',
+    name: 'Yaba Cozy Bungalow',
+    price: 35000,
+    url: '/models/house-bungalow.glb',
+    pos: [-18, 0, 14],
+    zonePos: [-18, 0.05, 8.5],
+    scale: 1.8,
+    halfW: 3.8,
+    halfD: 3.6,
+    color: '#38bdf8',
+    fallbackSize: [6.5, 4.2, 6.2],
   },
   {
-    id: 'lekki',
-    name: 'Lekki Big Boy Pack',
-    bonus: '+250 Gems & ₦750,000 Cash',
-    ngnPrice: 4500,
-    usdPrice: 3.5,
-    gems: 250,
-    cashBonus: 750000,
+    id: 'house_ikeja_duplex',
+    district: 'Ikeja GRA Annex',
+    name: 'Ikeja Modern Duplex',
+    price: 75000,
+    url: '/models/house-duplex.glb',
+    pos: [-42, 0, 0],
+    zonePos: [-34.5, 0.05, 0],
+    scale: 2.0,
+    halfW: 4.5,
+    halfD: 4.2,
+    color: '#a78bfa',
+    fallbackSize: [7.8, 6.8, 7.2],
   },
   {
-    id: 'billionaire',
-    name: 'Billionaire Empire Pack',
-    bonus: '+1,000 Gems & ₦5,000,000 Cash',
-    ngnPrice: 15000,
-    usdPrice: 10,
-    gems: 1000,
-    cashBonus: 5000000,
+    id: 'house_banana_villa',
+    district: 'Banana Island Waterfront',
+    name: 'Banana Island Villa',
+    price: 150000,
+    url: '/models/house-villa.glb',
+    pos: [42, 0, 4],
+    zonePos: [34.5, 0.05, 4],
+    scale: 2.2,
+    halfW: 5.2,
+    halfD: 4.8,
+    color: '#34d399',
+    fallbackSize: [9.0, 7.5, 8.4],
   },
 ];
 
-const PAYOUT_ACCOUNTS = {
-  NGN: {
-    bankName: 'GTBank (Guaranty Trust Bank)',
-    accountName: 'Abass Qoyyum Adeola',
-    accountNumber: '0123456789',
+export const HOME_FURNITURE_ITEMS = [
+  {
+    id: 'sofa_lounge',
+    name: 'Lagos Velvet Sofa',
+    category: 'Comfort',
+    price: 12000,
+    color: '#c084fc',
+    size: [2.6, 0.9, 1.1],
+    homePos: [-2.2, 0.45, -1.2],
+    actionLabel: 'Sit & Chill',
+    rewardCash: 1500,
+    comfortGain: 15,
+    statusText: 'Chilling on the velvet sofa',
   },
-  USD: {
-    bankName: 'Grey (Lead Bank)',
-    accountName: 'Abass Qoyyum Adeola',
-    accountNumber: '8392019482',
+  {
+    id: 'smart_tv',
+    name: '65" Smart Media Wall',
+    category: 'Comfort',
+    price: 18000,
+    color: '#38bdf8',
+    size: [2.4, 1.3, 0.25],
+    homePos: [-2.2, 0.7, -3.5],
+    actionLabel: 'Watch & Vibe',
+    rewardCash: 2500,
+    comfortGain: 20,
+    statusText: 'Watching Afrobeats & football highlights',
   },
-};
+  {
+    id: 'king_bed',
+    name: 'King Suite Bed',
+    category: 'Sleep',
+    price: 22000,
+    color: '#f472b6',
+    size: [2.2, 0.75, 2.4],
+    homePos: [2.5, 0.38, -2.4],
+    actionLabel: 'Power Nap',
+    rewardCash: 2000,
+    comfortGain: 25,
+    statusText: 'Resting in the king suite',
+  },
+  {
+    id: 'island_kitchen',
+    name: 'Chef Kitchen Island',
+    category: 'Kitchen',
+    price: 25000,
+    color: '#fbbf24',
+    size: [2.4, 0.95, 1.2],
+    homePos: [2.5, 0.48, 2.1],
+    actionLabel: 'Cook & Sell',
+    rewardCash: 4500,
+    comfortGain: 15,
+    statusText: 'Cooking jollof & suya plates at the island',
+  },
+  {
+    id: 'palm_decor',
+    name: 'Indoor Palm & Rug Set',
+    category: 'Styles',
+    price: 8000,
+    color: '#34d399',
+    size: [1.2, 1.7, 1.2],
+    homePos: [-2.5, 0.85, 2.2],
+    actionLabel: 'Enjoy Decor',
+    rewardCash: 1000,
+    comfortGain: 10,
+    statusText: 'Admiring the indoor palm & rug setup',
+  },
+];
 
-export default function EkoEmpireGame() {
-  const [playerId, setPlayerId] = useState('');
-  const [playerName, setPlayerName] = useState('Chief_Eko');
-  const [isLoaded, setIsLoaded] = useState(false);
+const GREENERY_PLOTS = [
+  { pos: [-9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [9, 0.02, 0], size: [6, 0.04, 6] },
+  { pos: [-30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, -32], size: [8, 0.04, 5] },
+  { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
+  { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
+];
 
-  const [activeZone, setActiveZone] = useState('none');
-  const [enteredZone, setEnteredZone] = useState(null);
-  const [bumpAlert, setBumpAlert] = useState(false);
-  const [statusToast, setStatusToast] = useState('');
+function resolveCollisions(pos, radius = 1.55) {
+  let collided = false;
+  for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
+    const minX = b.pos[0] - b.halfW;
+    const maxX = b.pos[0] + b.halfW;
+    const minZ = b.pos[2] - b.halfD;
+    const maxZ = b.pos[2] + b.halfD;
 
-  const [isAtHome, setIsAtHome] = useState(true);
-  const [travelMode, setTravelMode] = useState('walk');
-  const [controlMode, setControlMode] = useState('arrows');
-  const [tiltEnabled, setTiltEnabled] = useState(false);
+    const closestX = THREE.MathUtils.clamp(pos.x, minX, maxX);
+    const closestZ = THREE.MathUtils.clamp(pos.z, minZ, maxZ);
 
-  const [playerPos, setPlayerPos] = useState({ x: 0, z: 1.5, rotY: 0 });
-  const [navTarget, setNavTarget] = useState(null);
+    const dx = pos.x - closestX;
+    const dz = pos.z - closestZ;
+    const distSq = dx * dx + dz * dz;
 
-  const [equippedCar, setEquippedCar] = useState('danfo');
-  const [carColor, setCarColor] = useState('#eab308');
-  const [carModelUrl, setCarModelUrl] = useState('/models/player-car.glb');
-  const [ownedCars, setOwnedCars] = useState(['danfo']);
+    if (distSq < radius * radius) {
+      collided = true;
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const overlap = radius - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      }
+    }
+  }
+  return collided;
+}
 
-  const [ownedHouses, setOwnedHouses] = useState({});
-  const [ownedFurniture, setOwnedFurniture] = useState(['sofa_lounge']);
-  const [activeHomeActivity, setActiveHomeActivity] = useState(null);
-  const [homeVibeText, setHomeVibeText] = useState('Enjoying a quiet morning at home');
-  const [comfort, setComfort] = useState(65);
+function moveTowards(current, target, maxDelta) {
+  if (Math.abs(target - current) <= maxDelta) return target;
+  return current + Math.sign(target - current) * maxDelta;
+}
 
-  const [cash, setCash] = useState(50000);
-  const [vault, setVault] = useState(20000);
-  const [gems, setGems] = useState(15);
-
-  const [suyaLevel, setSuyaLevel] = useState(1);
-  const [logisticsLevel, setLogisticsLevel] = useState(0);
-  const [uncollectedProfit, setUncollectedProfit] = useState(0);
-
-  const [payCurrency, setPayCurrency] = useState('NGN');
-  const [selectedPack, setSelectedPack] = useState(null);
-  const [activeOrder, setActiveOrder] = useState(null);
-  const [orderSecondsLeft, setOrderSecondsLeft] = useState(1800);
-
-  const [controls, setControls] = useState({
-    gas: false,
-    rev: false,
-    forward: false,
-    backward: false,
-    left: false,
-    right: false,
-    steer: 0,
+function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
+  const textRef = useRef();
+  useFrame(({ camera }) => {
+    if (textRef.current) textRef.current.lookAt(camera.position);
   });
 
-  const showToast = (msg) => {
-    setStatusToast(msg);
-    setTimeout(() => setStatusToast(''), 2600);
-  };
+  return (
+    <Text
+      ref={textRef}
+      position={position}
+      fontSize={fontSize}
+      color={color}
+      anchorX="center"
+      outlineWidth={outlineWidth}
+      outlineColor="#0b1320"
+    >
+      {children}
+    </Text>
+  );
+}
+
+function WalkingAvatar({ color = '#38bdf8' }) {
+  return (
+    <group>
+      <mesh position={[0, 1.05, 0]} castShadow>
+        <boxGeometry args={[0.7, 0.85, 0.4]} />
+        <meshStandardMaterial color={color} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.28, 16, 16]} />
+        <meshStandardMaterial color="#5c3a21" roughness={0.7} />
+      </mesh>
+      <mesh position={[-0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+function PlayerMover({
+  playerName,
+  onEnterZone,
+  controls,
+  travelMode = 'walk',
+  isAtHome = true,
+  onPositionBroadcast,
+  onPositionUpdate,
+  onCollisionBump,
+  carColor = '#eab308',
+  carModelUrl = '/models/player-car.glb',
+}) {
+  const actorRef = useRef();
+  const nameTextRef = useRef();
+  const speedRef = useRef(0);
+  const headingRef = useRef(0);
+  const lastZoneRef = useRef('none');
+  const lastBroadcastRef = useRef(0);
+  const bumpCooldownRef = useRef(0);
+  const camTargetVec = useMemo(() => new THREE.Vector3(), []);
+  const lookAtVec = useMemo(() => new THREE.Vector3(), []);
+  const keysRef = useRef({ up: false, down: false, left: false, right: false });
 
   useEffect(() => {
-    async function initPlayer() {
-      let id = localStorage.getItem('eko_player_id');
-      let name = localStorage.getItem('eko_player_name');
-      if (!id) {
-        id = `eko_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        name = `Chief_${Math.floor(100 + Math.random() * 900)}`;
-        localStorage.setItem('eko_player_id', id);
-        localStorage.setItem('eko_player_name', name);
-      }
-      setPlayerId(id);
-      setPlayerName(name);
-
-      if (supabase) {
-        const { data } = await supabase
-          .from('player_saves')
-          .select('*')
-          .eq('player_id', id)
-          .maybeSingle();
-
-        if (data) {
-          setCash(Number(data.cash_balance ?? 50000));
-          setVault(Number(data.vault_balance ?? 20000));
-          setGems(Number(data.vip_gems ?? 15));
-          setSuyaLevel(Number(data.suya_level ?? 1));
-          setLogisticsLevel(Number(data.logistics_level ?? 0));
-          const savedCars = Array.isArray(data.owned_cars) ? data.owned_cars : ['danfo'];
-          setOwnedCars(savedCars);
-          const eq = data.equipped_car || 'danfo';
-          setEquippedCar(eq);
-          const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq) || CAR_PARK_RIDES[0];
-          if (rideObj) {
-            setCarColor(rideObj.color);
-            setCarModelUrl(rideObj.modelUrl);
-          }
-        } else {
-          await supabase.from('player_saves').insert({
-            player_id: id,
-            player_name: name,
-          });
-        }
-      }
-      setIsLoaded(true);
-    }
-    initPlayer();
+    const onDown = (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = true;
+    };
+    const onUp = (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keysRef.current.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keysRef.current.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = false;
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+    };
   }, []);
 
-  useEffect(() => {
-    if (!isLoaded || !playerId || !supabase) return;
-    const timer = setTimeout(async () => {
-      await supabase.from('player_saves').upsert({
-        player_id: playerId,
-        player_name: playerName,
-        cash_balance: cash,
-        vault_balance: vault,
-        vip_gems: gems,
-        suya_level: suyaLevel,
-        logistics_level: logisticsLevel,
-        equipped_car: equippedCar,
-        owned_cars: ownedCars,
-        updated_at: new Date().toISOString(),
-      });
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [
-    isLoaded,
-    playerId,
-    playerName,
-    cash,
-    vault,
-    gems,
-    suyaLevel,
-    logisticsLevel,
-    equippedCar,
-    ownedCars,
-  ]);
+  useFrame((state, rawDelta) => {
+    const actor = actorRef.current;
+    if (!actor) return;
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const comfortBonus = 1 + Math.min(comfort, 100) * 0.005;
-      const rate = Math.round((suyaLevel * 450 + logisticsLevel * 1200) * comfortBonus);
-      setUncollectedProfit((prev) => prev + rate);
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [suyaLevel, logisticsLevel, comfort]);
+    const dt = Math.min(rawDelta, 0.05);
+    if (bumpCooldownRef.current > 0) {
+      bumpCooldownRef.current = Math.max(0, bumpCooldownRef.current - dt);
+    }
 
-  useEffect(() => {
-    if (!activeOrder || orderSecondsLeft <= 0) return;
-    const t = setInterval(() => {
-      setOrderSecondsLeft((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => clearInterval(t);
-  }, [activeOrder, orderSecondsLeft]);
+    const forwardPressed = Boolean(controls?.gas || controls?.forward || keysRef.current.up);
+    const revPressed = Boolean(controls?.rev || controls?.backward || keysRef.current.down);
+    const leftPressed = Boolean(controls?.left || keysRef.current.left);
+    const rightPressed = Boolean(controls?.right || keysRef.current.right);
 
-  useEffect(() => {
-    if (controlMode !== 'tilt' || !tiltEnabled) return;
-    const handleOrientation = (event) => {
-      const isLandscape =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(orientation: landscape)').matches;
-      const rawTilt = isLandscape ? event.beta || 0 : event.gamma || 0;
-      const clamped = Math.max(-25, Math.min(25, rawTilt));
-      const normalized = Math.abs(clamped) < 3 ? 0 : clamped / 25;
-      setControls((prev) => ({ ...prev, steer: normalized }));
-    };
-    window.addEventListener('deviceorientation', handleOrientation);
-    return () => {
-      window.removeEventListener('deviceorientation', handleOrientation);
-      setControls((prev) => ({ ...prev, steer: 0 }));
-    };
-  }, [controlMode, tiltEnabled]);
+    const isWalking = travelMode === 'walk' || isAtHome;
+    const maxSpeed = isAtHome ? 5.5 : isWalking ? 8.5 : 24;
+    const accel = isWalking ? 24 : 32;
+    const drag = isWalking ? 8 : 4.5;
 
-  const handleCycleControlMode = async () => {
-    const next = controlMode === 'arrows' ? 'tilt' : 'arrows';
-    setControlMode(next);
-    if (next === 'tilt') {
-      if (
-        typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof DeviceOrientationEvent.requestPermission === 'function'
-      ) {
-        try {
-          const res = await DeviceOrientationEvent.requestPermission();
-          setTiltEnabled(res === 'granted');
-        } catch {
-          setTiltEnabled(false);
+    const throttle = forwardPressed ? 1 : revPressed ? -0.65 : 0;
+    const steerInput = (leftPressed ? 1 : 0) - (rightPressed ? 1 : 0);
+
+    if (throttle !== 0) {
+      speedRef.current += throttle * accel * dt;
+      speedRef.current = THREE.MathUtils.clamp(speedRef.current, -maxSpeed * 0.5, maxSpeed);
+    } else {
+      speedRef.current = moveTowards(speedRef.current, 0, drag * dt);
+    }
+
+    if ((Math.abs(speedRef.current) > 0.1 || isWalking) && steerInput !== 0) {
+      const turnRate = isWalking ? 2.8 : 2.1;
+      const reverseSign = speedRef.current >= 0 ? 1 : -1;
+      headingRef.current += steerInput * turnRate * reverseSign * dt;
+    }
+
+    const bound = isAtHome ? 5.0 : 62;
+    actor.position.x = THREE.MathUtils.clamp(
+      actor.position.x + Math.sin(headingRef.current) * speedRef.current * dt,
+      -bound,
+      bound
+    );
+    actor.position.z = THREE.MathUtils.clamp(
+      actor.position.z + Math.cos(headingRef.current) * speedRef.current * dt,
+      -bound,
+      bound
+    );
+
+    if (!isAtHome) {
+      const hitBuilding = resolveCollisions(actor.position, isWalking ? 0.9 : 1.55);
+      if (hitBuilding) {
+        speedRef.current *= -0.25;
+        if (bumpCooldownRef.current <= 0) {
+          bumpCooldownRef.current = 0.6;
+          onCollisionBump?.();
         }
-      } else {
-        setTiltEnabled(true);
       }
+    }
+
+    actor.rotation.y = headingRef.current + Math.PI;
+
+    if (isAtHome) {
+      camTargetVec.set(actor.position.x + 7.5, 7.5, actor.position.z + 8.5);
+      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-6 * dt));
+      lookAtVec.set(actor.position.x, 0.8, actor.position.z);
+      state.camera.lookAt(lookAtVec);
     } else {
-      setTiltEnabled(false);
+      const camDist = isWalking ? 7.5 : 11;
+      const camHeight = isWalking ? 4.2 : 6.5;
+      camTargetVec.set(
+        actor.position.x - Math.sin(headingRef.current) * camDist,
+        actor.position.y + camHeight,
+        actor.position.z - Math.cos(headingRef.current) * camDist
+      );
+      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
+      lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
+      state.camera.lookAt(lookAtVec);
     }
-  };
 
-  const handleToggleHome = (goHome, mode = 'walk') => {
-    setIsAtHome(goHome);
-    setTravelMode(goHome ? 'walk' : mode);
-    setControls({
-      gas: false,
-      rev: false,
-      forward: false,
-      backward: false,
-      left: false,
-      right: false,
-      steer: 0,
-    });
-    if (goHome) {
-      setNavTarget(null);
-      setHomeVibeText('Back home in Eko');
-    } else {
-      showToast(mode === 'drive' ? 'Stepped out by car!' : 'Stepped out on foot!');
+    nameTextRef.current?.lookAt(state.camera.position);
+
+    if (!isAtHome) {
+      let currentZone = 'none';
+      for (const item of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
+        if (!item.zonePos) continue;
+        const dist = Math.hypot(
+          actor.position.x - item.zonePos[0],
+          actor.position.z - item.zonePos[2]
+        );
+        if (dist < 4.2) {
+          currentZone = item.id;
+          break;
+        }
+      }
+      if (currentZone !== lastZoneRef.current) {
+        lastZoneRef.current = currentZone;
+        onEnterZone?.(currentZone);
+      }
     }
-  };
 
-  const handleBuyHouse = (house) => {
-    if (ownedHouses[house.id]) return;
-    if (cash < house.price) {
-      showToast(`Need ₦${house.price.toLocaleString()} cash!`);
-      return;
+    const now = state.clock.elapsedTime;
+    if (now - lastBroadcastRef.current > 0.1) {
+      lastBroadcastRef.current = now;
+      const posPayload = {
+        x: Number(actor.position.x.toFixed(2)),
+        z: Number(actor.position.z.toFixed(2)),
+        rotY: Number(headingRef.current.toFixed(2)),
+        mode: isWalking ? 'walk' : 'drive',
+      };
+      onPositionUpdate?.(posPayload);
+      onPositionBroadcast?.({ name: playerName, ...posPayload });
     }
-    setCash((c) => c - house.price);
-    setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
-    setIsAtHome(true);
-    setHomeVibeText(`Welcome to your new ${house.name}!`);
-    showToast(`Bought ${house.name}!`);
-  };
+  });
 
-  const handleBuyFurniture = (item) => {
-    if (ownedFurniture.includes(item.id)) return;
-    if (cash < item.price) {
-      showToast(`Need ₦${item.price.toLocaleString()} cash!`);
-      return;
-    }
-    setCash((c) => c - item.price);
-    setOwnedFurniture((prev) => [...prev, item.id]);
-    setComfort((prev) => Math.min(100, prev + (item.comfortGain || 10)));
-    showToast(`Placed ${item.name} at home!`);
-  };
-
-  const handleUseFurniture = (item) => {
-    setActiveHomeActivity(item.id);
-    setHomeVibeText(item.statusText);
-    setComfort((prev) => Math.min(100, prev + (item.comfortGain || 10)));
-    setCash((c) => c + (item.rewardCash || 1000));
-    showToast(`${item.actionLabel}! +₦${(item.rewardCash || 1000).toLocaleString()}`);
-  };
-const handleEnterLocation = (zone) => {
-  if (!zone || zone === 'none') return;
-  setEnteredZone(zone);
-};
-
-const handleZoneAction = (zone, actionType) => {
-  const rewards = {
-    tycoon: { cash: 8500, msg: 'Ran a full shift at Yaba Suya & Logistics HQ!' },
-    bank: { cash: 3000, msg: 'Completed VIP client teller task at Eko Bank!' },
-    market: { cash: 6000, msg: 'Hustled wholesale stock at Balogun & Ikeja Market!' },
-    car_park: { cash: 4500, msg: 'Dispatched passengers at Oshodi Motor Park!' },
-    game_spot: { cash: 5000, msg: 'Won a high-stakes arcade tournament in Yaba!' },
-    hotel: { cash: 7000, msg: 'Hosted VIP guests at VI Grand Hotel!' },
-    resort: { cash: 6500, msg: 'Curated beachside vibes at Lekki Resort!' },
-    club: { cash: 7500, msg: 'Worked the night crowd at Eko Vibes Nightclub!' },
-    mosque: { cash: 1500, msg: 'Found peace & community blessing at Central Mosque.' },
-    church: { cash: 1500, msg: 'Found peace & community blessing at Grace Cathedral.' },
-  };
-  const r = rewards[zone] || { cash: 2500, msg: 'Completed activity in Eko!' };
-  const bonus = actionType === 'grind' ? Math.round(r.cash * 1.25) : r.cash;
-  setCash((c) => c + bonus);
-  showToast(`${r.msg} +₦${bonus.toLocaleString()}`);
-};
-
-  const payouts = {
-    tycoon: { amount: 7500, label: 'Completed Company Shift at Yaba HQ' },
-    market: { amount: 5000, label: 'Sold goods at Balogun & Ikeja Market' },
-    car_park: { amount: 3500, label: 'Completed Oshodi Motor Park dispatch' },
-    game_spot: { amount: 4000, label: 'Won arcade match in Yaba' },
-    hotel: { amount: 6000, label: 'VIP shift at VI Grand Hotel' },
-    resort: { amount: 5500, label: 'Beach lounge gig at Lekki Resort' },
-    club: { amount: 6500, label: 'Night shift at Eko Vibes Nightclub' },
-    bank: { amount: 2500, label: 'Checked Eko Safe Vault Bank' },
-  };
-
-  const reward = payouts[zone];
-  if (reward) {
-    setCash((c) => c + reward.amount);
-    showToast(`${reward.label}! +₦${reward.amount.toLocaleString()}`);
-  } else {
-    showToast(`Arrived at ${zone}`);
-  }
-};
-  const handleTransferVault = (direction, amount) => {
-    if (direction === 'deposit' && cash >= amount) {
-      setCash((c) => c - amount);
-      setVault((v) => v + amount);
-    } else if (direction === 'withdraw' && vault >= amount) {
-      setVault((v) => v - amount);
-      setCash((c) => c + amount);
-    }
-  };
-
-  const handleUpgradeCompany = (kind, cost) => {
-    if (cash < cost) {
-      showToast(`Need ₦${cost.toLocaleString()} cash!`);
-      return;
-    }
-    setCash((c) => c - cost);
-    if (kind === 'suya') setSuyaLevel((l) => l + 1);
-    if (kind === 'logistics') setLogisticsLevel((l) => l + 1);
-    showToast('Company upgraded!');
-  };
-
-  const startTopUpOrder = async (pack) => {
-    const refCode = `EKO-${Math.floor(100000 + Math.random() * 900000)}`;
-    const amountDue = payCurrency === 'NGN' ? pack.ngnPrice : pack.usdPrice;
-    const orderPayload = {
-      order_ref: refCode,
-      player_id: playerId,
-      player_name: playerName,
-      pack_name: pack.name,
-      currency: payCurrency,
-      amount_due: amountDue,
-      gems_amount: pack.gems,
-      cash_bonus: pack.cashBonus,
-      status: 'pending',
-    };
-    if (supabase) {
-      await supabase.from('topup_orders').insert(orderPayload);
-    }
-    setSelectedPack(pack);
-    setActiveOrder(orderPayload);
-    setOrderSecondsLeft(1800);
-  };
-
-  const confirmTransferSent = async () => {
-    if (!activeOrder) return;
-    if (supabase) {
-      await supabase
-        .from('topup_orders')
-        .update({ status: 'submitted' })
-        .eq('order_ref', activeOrder.order_ref);
-    }
-    showToast(`Transfer submitted (${activeOrder.order_ref})!`);
-    setActiveOrder(null);
-    setSelectedPack(null);
-    setActiveZone('none');
-  };
-
-  const copyText = (text, label) => {
-    navigator.clipboard?.writeText(String(text));
-    showToast(`${label} copied!`);
-  };
-
-  const triggerCollisionFeedback = () => {
-    setBumpAlert(true);
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate(60);
-    }
-    setTimeout(() => setBumpAlert(false), 260);
-  };
-
-  const mins = String(Math.floor(orderSecondsLeft / 60)).padStart(2, '0');
-  const secs = String(orderSecondsLeft % 60).padStart(2, '0');
+  const isWalking = travelMode === 'walk' || isAtHome;
 
   return (
-    <main className="relative w-screen h-[100dvh] overflow-hidden touch-none select-none font-sans text-white bg-slate-950">
-      {bumpAlert && (
-        <div className="absolute inset-0 border-4 border-rose-500/80 pointer-events-none z-20" />
+    <group ref={actorRef} position={[0, 0, isAtHome ? 1.5 : 6]}>
+      <Text
+        ref={nameTextRef}
+        position={[0, isWalking ? 2.35 : 2.8, 0]}
+        fontSize={0.55}
+        color="#f8fafc"
+        anchorX="center"
+        outlineWidth={0.05}
+        outlineColor="#0b1320"
+      >
+        {playerName}
+      </Text>
+
+      {isWalking ? (
+        <WalkingAvatar color={carColor} />
+      ) : (
+        <PolyModel
+          url={carModelUrl}
+          scale={1.2}
+          fallbackColor={carColor}
+          fallbackSize={[2.1, 1.1, 4.2]}
+        />
       )}
+    </group>
+  );
+}
 
-      {statusToast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-950/95 border border-emerald-400/60 text-emerald-300 text-xs font-bold px-4 py-2 rounded-full shadow-2xl z-40">
-          {statusToast}
-        </div>
-      )}
+export function CityCanvas({
+  playerName,
+  onEnterZone,
+  controls,
+  travelMode = 'walk',
+  isAtHome = true,
+  ownedFurniture = [],
+  activeHomeActivity = null,
+  ownedCars = ['danfo'],
+  carColor = '#eab308',
+  carModelUrl = '/models/player-car.glb',
+  ownedHouses = {},
+  navTarget = null,
+  playerPos = { x: 0, z: 6, rotY: 0 },
+  onPlayerPositionChange,
+  onCollisionBump,
+}) {
+  const [otherPlayers, setOtherPlayers] = useState({});
+  const channelRef = useRef(null);
 
-      <CityCanvas
-        playerName={playerName}
-        onEnterZone={(z) => setActiveZone(z)}
-        controls={controls}
-        travelMode={travelMode}
-        isAtHome={isAtHome}
-        ownedFurniture={ownedFurniture}
-        activeHomeActivity={activeHomeActivity}
-        ownedCars={ownedCars}
-        carColor={carColor}
-        carModelUrl={carModelUrl}
-        ownedHouses={ownedHouses}
-        navTarget={navTarget}
-        playerPos={playerPos}
-        onPlayerPositionChange={setPlayerPos}
-        onCollisionBump={triggerCollisionFeedback}
-      />
+  useEffect(() => {
+    if (!supabase) return;
+    const channel = supabase.channel('lagos-city-live', {
+      config: { broadcast: { self: false } },
+    });
 
-      <EkoSocialHUD
-        playerName={playerName}
-        cash={cash}
-        vault={vault}
-        gems={gems}
-        comfort={comfort}
-        activeZone={activeZone}
-        onOpenZone={handleEnterLocation}
-        onOpenStore={() => setActiveZone('store')}
-        onTransferVault={handleTransferVault}
-        isAtHome={isAtHome}
-        onToggleHome={handleToggleHome}
-        travelMode={travelMode}
-        onChangeTravelMode={setTravelMode}
-        controlMode={controlMode}
-        onCycleControlMode={handleCycleControlMode}
-        setControls={setControls}
-        playerPos={playerPos}
-        navTarget={navTarget}
-        onSelectNavTarget={setNavTarget}
-        ownedHouses={ownedHouses}
-        onBuyHouse={handleBuyHouse}
-        ownedFurniture={ownedFurniture}
-        onBuyFurniture={handleBuyFurniture}
-        activeHomeActivity={activeHomeActivity}
-        homeVibeText={homeVibeText}
-        onUseFurniture={handleUseFurniture}
-        ownedCars={ownedCars}
-        suyaLevel={suyaLevel}
-        logisticsLevel={logisticsLevel}
-        uncollectedProfit={uncollectedProfit}
-        onCollectProfit={() => {
-          setCash((c) => c + uncollectedProfit);
-          setUncollectedProfit(0);
-        }}
-        onUpgradeCompany={handleUpgradeCompany}
-      />
-{enteredZone && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3">
-            <div className="flex justify-between items-center">
-              <h2 className="text-base font-extrabold text-emerald-400 uppercase">
-                {enteredZone.replace('_', ' ')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEnteredZone(null)}
-                className="p-1.5 bg-slate-800 rounded-full cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-300">
-              You stepped inside. Pick what you want to do right now:
-            </p>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  handleZoneAction(enteredZone, 'quick');
-                  setEnteredZone(null);
-                }}
-                className="w-full py-2.5 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-left cursor-pointer"
-              >
-                💼 Quick Gig / Hustle (Earn Cash)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  handleZoneAction(enteredZone, 'grind');
-                  setEnteredZone(null);
-                }}
-                className="w-full py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs text-left cursor-pointer"
-              >
-                🔥 Overtime Boss Grind (+25% Payout)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEnteredZone(null);
-                  handleToggleHome(true, 'walk');
-                }}
-                className="w-full py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-purple-200 font-bold text-xs text-left cursor-pointer"
-              >
-                🏡 Head Back Home
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {activeZone === 'store' && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-extrabold flex items-center gap-2 text-amber-400">
-                <Gem className="w-5 h-5" /> Eko VIP Top-Up Store
-              </h2>
-              <button
-                type="button"
-                onClick={() => setActiveZone('none')}
-                className="p-1.5 bg-slate-800 rounded-full cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+    channel
+      .on('broadcast', { event: 'player-move' }, ({ payload }) => {
+        if (!payload?.name) return;
+        setOtherPlayers((prev) => ({ ...prev, [payload.name]: payload }));
+      })
+      .subscribe();
 
-            {!activeOrder ? (
+    channelRef.current = channel;
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleBroadcast = (payload) => {
+    channelRef.current?.send({
+      type: 'broadcast',
+      event: 'player-move',
+      payload,
+    });
+  };
+
+  const floorRoutePoints = useMemo(() => {
+    if (!navTarget || isAtHome) return null;
+    const start = [playerPos.x || 0, 0.08, playerPos.z || 6];
+    const mid = [navTarget.pos[0], 0.08, start[2]];
+    const end = [navTarget.pos[0], 0.08, navTarget.pos[2]];
+    return [start, mid, end];
+  }, [navTarget, isAtHome, playerPos.x, playerPos.z]);
+
+  return (
+    <div className="w-full h-full">
+      <Canvas shadows camera={{ position: [8, 8, 10], fov: 50 }}>
+        <color attach="background" args={['#1b263b']} />
+        <fog attach="fog" args={['#243447', 52, 145]} />
+
+        <hemisphereLight args={['#bae6fd', '#2f3e46', 0.65]} />
+        <ambientLight intensity={0.55} color="#fff7ed" />
+        <directionalLight position={[32, 48, 26]} intensity={1.35} color="#ffedd5" castShadow />
+        <Environment preset="city" />
+
+        {isAtHome ? (
+          <group>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[60, 60]} />
+              <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+            </mesh>
+
+            <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[12, 10]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
+            </mesh>
+
+            <mesh position={[0, 1.3, -5]} castShadow receiveShadow>
+              <boxGeometry args={[12, 2.6, 0.25]} />
+              <meshStandardMaterial color="#334155" roughness={0.75} />
+            </mesh>
+            <mesh position={[-6, 1.3, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.25, 2.6, 10]} />
+              <meshStandardMaterial color="#334155" roughness={0.75} />
+            </mesh>
+
+            {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => {
+              const isActive = activeHomeActivity === item.id;
+              return (
+                <group key={item.id}>
+                  <mesh position={item.homePos} castShadow receiveShadow>
+                    <boxGeometry args={item.size} />
+                    <meshStandardMaterial
+                      color={item.color}
+                      emissive={isActive ? item.color : '#000000'}
+                      emissiveIntensity={isActive ? 0.35 : 0}
+                      roughness={0.6}
+                    />
+                  </mesh>
+                  {isActive && (
+                    <BillboardText
+                      position={[
+                        item.homePos[0],
+                        item.homePos[1] + item.size[1] + 0.55,
+                        item.homePos[2],
+                      ]}
+                      fontSize={0.42}
+                      color="#fde047"
+                    >
+                      {item.statusText}
+                    </BillboardText>
+                  )}
+                </group>
+              );
+            })}
+
+            {ownedCars.map((carId, idx) => (
+              <mesh
+                key={carId}
+                position={[-4 + idx * 3.4, 0.55, 7.5]}
+                castShadow
+              >
+                <boxGeometry args={[2.0, 1.0, 3.8]} />
+                <meshStandardMaterial
+                  color={idx === 0 ? carColor : '#60a5fa'}
+                  roughness={0.4}
+                />
+              </mesh>
+            ))}
+
+            <BillboardText position={[0, 3.2, -4.5]} fontSize={0.65} color="#f8fafc">
+              {`${playerName}'s Home (${ownedFurniture.length} items)`}
+            </BillboardText>
+          </group>
+        ) : (
+          <group>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[180, 180]} />
+              <meshStandardMaterial color="#273542" roughness={0.9} />
+            </mesh>
+
+            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[10, 132]} />
+              <meshStandardMaterial color="#1f2733" roughness={0.85} />
+            </mesh>
+            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[132, 10]} />
+              <meshStandardMaterial color="#1f2733" roughness={0.85} />
+            </mesh>
+
+            <gridHelper args={[128, 16, '#475569', '#334155']} position={[0, 0.01, 0]} />
+
+            {GREENERY_PLOTS.map((plot, idx) => (
+              <mesh key={idx} position={plot.pos} receiveShadow>
+                <boxGeometry args={plot.size} />
+                <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+              </mesh>
+            ))}
+
+            <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[180, 26]} />
+              <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
+            </mesh>
+
+            {floorRoutePoints && (
               <>
-                <div className="flex gap-2 mb-4">
-                  <button
-                    type="button"
-                    onClick={() => setPayCurrency('NGN')}
-                    className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                      payCurrency === 'NGN'
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'bg-slate-800 text-slate-300'
-                    }`}
-                  >
-                    NGN (GTBank)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPayCurrency('USD')}
-                    className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                      payCurrency === 'USD'
-                        ? 'bg-sky-400 text-slate-950'
-                        : 'bg-slate-800 text-slate-300'
-                    }`}
-                  >
-                    USD (Grey)
-                  </button>
-                </div>
-
-                <div className="space-y-2.5">
-                  {TOPUP_PACKS.map((pack) => (
-                    <div
-                      key={pack.id}
-                      className="bg-slate-800 p-3.5 rounded-2xl flex items-center justify-between"
-                    >
-                      <div>
-                        <p className="font-bold text-sm">{pack.name}</p>
-                        <p className="text-xs text-emerald-400">{pack.bonus}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => startTopUpOrder(pack)}
-                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs cursor-pointer"
-                      >
-                        {payCurrency === 'NGN'
-                          ? `₦${pack.ngnPrice.toLocaleString()}`
-                          : `$${pack.usdPrice}`}
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <Line points={floorRoutePoints} color="#38bdf8" lineWidth={5} />
+                <mesh position={[navTarget.pos[0], 0.12, navTarget.pos[2]]}>
+                  <cylinderGeometry args={[1.6, 1.6, 0.25, 24]} />
+                  <meshBasicMaterial color="#38bdf8" />
+                </mesh>
               </>
-            ) : (
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between bg-slate-800/90 px-3.5 py-2.5 rounded-2xl">
-                  <span>
-                    Ref: <strong className="text-white">{activeOrder.order_ref}</strong>
-                  </span>
-                  <span className="flex items-center gap-1 text-amber-300 font-bold">
-                    <Clock className="w-3.5 h-3.5" /> {mins}:{secs}
-                  </span>
-                </div>
-
-                <div className="bg-slate-800 p-3.5 rounded-2xl space-y-1.5">
-                  <p className="text-slate-400">
-                    Transfer{' '}
-                    <strong className="text-emerald-400">
-                      {activeOrder.currency === 'NGN'
-                        ? `₦${activeOrder.amount_due.toLocaleString()}`
-                        : `$${activeOrder.amount_due}`}
-                    </strong>{' '}
-                    for <strong>{selectedPack?.name}</strong>
-                  </p>
-                  <p>
-                    Bank: <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].bankName}</strong>
-                  </p>
-                  <p>
-                    Account Name:{' '}
-                    <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].accountName}</strong>
-                  </p>
-                  <div className="flex items-center justify-between pt-1">
-                    <span>
-                      Account #:{' '}
-                      <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyText(
-                          PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber,
-                          'Account number'
-                        )
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center gap-1 font-bold cursor-pointer"
-                    >
-                      <Copy className="w-3 h-3" /> Copy
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={confirmTransferSent}
-                  className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl cursor-pointer"
-                >
-                  I Have Sent Transfer
-                </button>
-              </div>
             )}
-          </div>
-        </div>
-      )}
-    </main>
+
+            {LAGOS_LANDMARKS.map((item) => (
+              <group key={item.id}>
+                <PolyModel
+                  url={item.url}
+                  position={item.pos}
+                  scale={item.scale}
+                  fallbackColor={item.color}
+                  fallbackSize={item.fallbackSize}
+                />
+                <BillboardText
+                  position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+                  fontSize={0.68}
+                  color="#f8fafc"
+                >
+                  {`${item.category}: ${item.name}`}
+                </BillboardText>
+                {item.zonePos && (
+                  <group position={item.zonePos}>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                      <ringGeometry args={[2.9, 3.6, 32]} />
+                      <meshBasicMaterial color={item.color} side={THREE.DoubleSide} />
+                    </mesh>
+                  </group>
+                )}
+              </group>
+            ))}
+
+            {LAGOS_HOUSES.map((house) => {
+              const owner = ownedHouses[house.id];
+              return (
+                <group key={house.id}>
+                  <PolyModel
+                    url={house.url}
+                    position={house.pos}
+                    scale={house.scale}
+                    fallbackColor={house.color}
+                    fallbackSize={house.fallbackSize}
+                  />
+                  <BillboardText
+                    position={[house.pos[0], house.fallbackSize[1] + 1.3, house.pos[2]]}
+                    fontSize={0.6}
+                    color="#f8fafc"
+                  >
+                    {owner
+                      ? `${house.name} (${owner})`
+                      : `${house.name} — ₦${house.price.toLocaleString()}`}
+                  </BillboardText>
+                </group>
+              );
+            })}
+
+            {Object.values(otherPlayers).map((p) => (
+              <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
+                <BillboardText position={[0, 2.5, 0]} fontSize={0.5} color="#7dd3fc">
+                  {p.name}
+                </BillboardText>
+                <WalkingAvatar color="#38bdf8" />
+              </group>
+            ))}
+          </group>
+        )}
+
+        <PlayerMover
+          playerName={playerName}
+          onEnterZone={onEnterZone}
+          controls={controls}
+          travelMode={travelMode}
+          isAtHome={isAtHome}
+          onPositionUpdate={onPlayerPositionChange}
+          onPositionBroadcast={handleBroadcast}
+          onCollisionBump={onCollisionBump}
+          carColor={carColor}
+          carModelUrl={carModelUrl}
+        />
+
+        <ContactShadows position={[0, 0.02, 0]} opacity={0.35} scale={90} blur={2.2} />
+      </Canvas>
+    </div>
   );
 }
