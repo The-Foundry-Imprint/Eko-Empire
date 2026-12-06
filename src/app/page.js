@@ -179,7 +179,18 @@ export default function EkoEmpireGame() {
       });
     }, 900);
     return () => clearTimeout(timer);
-  }, [isLoaded, playerId, playerName, cash, vault, gems, suyaLevel, logisticsLevel, equippedCar, ownedCars]);
+  }, [
+    isLoaded,
+    playerId,
+    playerName,
+    cash,
+    vault,
+    gems,
+    suyaLevel,
+    logisticsLevel,
+    equippedCar,
+    ownedCars,
+  ]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -430,7 +441,6 @@ export default function EkoEmpireGame() {
         onUpgradeCompany={handleUpgradeCompany}
       />
 
-      {/* TOP-UP STORE MODAL */}
       {activeZone === 'store' && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl">
