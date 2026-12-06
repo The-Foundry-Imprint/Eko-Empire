@@ -213,17 +213,59 @@ export default function EkoEmpireGame() {
     setTimeout(() => setStatusToast(''), 2800);
   };
 
-  const handleBuyHouse = (house) => {
-    if (ownedHouses[house.id]) return;
-    if (cash < house.price) {
-      showToast(`Need ₦${house.price.toLocaleString()} cash!`);
-      return;
-    }
-    setCash((c) => c - house.price);
-    setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
-    showToast(`Purchased ${house.name}!`);
-  };
+const [isAtHome, setIsAtHome] = useState(true);
+const [travelMode, setTravelMode] = useState('walk'); // 'walk' | 'drive'
+const [playerPos, setPlayerPos] = useState({ x: 0, z: 1.5, rotY: 0 });
+const [navTarget, setNavTarget] = useState(null);
+const [ownedHouses, setOwnedHouses] = useState({});
+const [ownedFurniture, setOwnedFurniture] = useState(['sofa_lounge']);
 
+const handleToggleHome = (goHome, mode = 'walk') => {
+  setIsAtHome(goHome);
+  setTravelMode(goHome ? 'walk' : mode);
+  setControls({
+    gas: false,
+    rev: false,
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    steer: 0,
+  });
+};
+
+const handleBuyHouse = (house) => {
+  if (ownedHouses[house.id]) return;
+  if (cash < house.price) {
+    showToast(`Need ₦${house.price.toLocaleString()} cash!`);
+    return;
+  }
+  setCash((c) => c - house.price);
+  setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
+  showToast(`Bought ${house.name}!`);
+};
+
+const handleBuyFurniture = (item) => {
+  if (ownedFurniture.includes(item.id)) return;
+  if (cash < item.price) {
+    showToast(`Need ₦${item.price.toLocaleString()} cash!`);
+    return;
+  }
+  setCash((c) => c - item.price);
+  setOwnedFurniture((prev) => [...prev, item.id]);
+  showToast(`Placed ${item.name} in your home!`);
+};
+
+const handleUpgradeCompany = (kind, cost) => {
+  if (cash < cost) {
+    showToast(`Need ₦${cost.toLocaleString()} cash!`);
+    return;
+  }
+  setCash((c) => c - cost);
+  if (kind === 'suya') setSuyaLevel((l) => l + 1);
+  if (kind === 'logistics') setLogisticsLevel((l) => l + 1);
+  showToast('Company upgraded!');
+};
   const handleTransferVault = (direction, amount) => {
     if (direction === 'deposit' && cash >= amount) {
       setCash((c) => c - amount);
