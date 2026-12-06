@@ -301,7 +301,28 @@ export default function EkoEmpireGame() {
     setCash((c) => c + (item.rewardCash || 1000));
     showToast(`${item.actionLabel}! +₦${(item.rewardCash || 1000).toLocaleString()}`);
   };
+const handleEnterLocation = (zone) => {
+  if (!zone || zone === 'none') return;
 
+  const payouts = {
+    tycoon: { amount: 7500, label: 'Completed Company Shift at Yaba HQ' },
+    market: { amount: 5000, label: 'Sold goods at Balogun & Ikeja Market' },
+    car_park: { amount: 3500, label: 'Completed Oshodi Motor Park dispatch' },
+    game_spot: { amount: 4000, label: 'Won arcade match in Yaba' },
+    hotel: { amount: 6000, label: 'VIP shift at VI Grand Hotel' },
+    resort: { amount: 5500, label: 'Beach lounge gig at Lekki Resort' },
+    club: { amount: 6500, label: 'Night shift at Eko Vibes Nightclub' },
+    bank: { amount: 2500, label: 'Checked Eko Safe Vault Bank' },
+  };
+
+  const reward = payouts[zone];
+  if (reward) {
+    setCash((c) => c + reward.amount);
+    showToast(`${reward.label}! +₦${reward.amount.toLocaleString()}`);
+  } else {
+    showToast(`Arrived at ${zone}`);
+  }
+};
   const handleTransferVault = (direction, amount) => {
     if (direction === 'deposit' && cash >= amount) {
       setCash((c) => c - amount);
@@ -411,6 +432,8 @@ export default function EkoEmpireGame() {
         vault={vault}
         gems={gems}
         comfort={comfort}
+        activeZone={activeZone}
+        onOpenZone={handleEnterLocation}
         onOpenStore={() => setActiveZone('store')}
         onTransferVault={handleTransferVault}
         isAtHome={isAtHome}
