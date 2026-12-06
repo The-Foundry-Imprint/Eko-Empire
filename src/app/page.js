@@ -1,9 +1,9 @@
 'use client';
 
-import { EkoSocialHUD } from '../components/EkoSocialHUD';
-import { LagosExtrasHUD } from '../components/LagosExtrasHUD';
 import React, { useState, useEffect, useRef } from 'react';
 import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
+import { EkoSocialHUD } from '../components/EkoSocialHUD';
+import { LagosExtrasHUD } from '../components/LagosExtrasHUD';
 import { supabase } from '../lib/supabase';
 import {
   Flame,
@@ -12,15 +12,10 @@ import {
   Gem,
   Share2,
   ArrowUpCircle,
-  Wallet,
   X,
   Smartphone,
   Compass,
   MoveHorizontal,
-  Car,
-  Copy,
-  Check,
-  Clock,
   RefreshCw,
 } from 'lucide-react';
 
@@ -206,29 +201,31 @@ export default function EkoEmpireGame() {
     right: false,
     steer: 0,
   });
-  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'build' | 'map'
-const [ownedHouses, setOwnedHouses] = useState({});
+const [activeTab, setActiveTab] = useState('home'); // 'home' | 'build' | 'map'
+  const [ownedHouses, setOwnedHouses] = useState({});
+  const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
+  const [otherPlayers, setOtherPlayers] = useState({});
 
-const handleBuyHouse = (house) => {
-  if (ownedHouses[house.id]) return;
-  if (cash < house.price) {
-    showToast(`Need ₦${house.price.toLocaleString()} cash!`);
-    return;
-  }
-  setCash((c) => c - house.price);
-  setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
-  showToast(`Purchased ${house.name}!`);
-};
+  const handleBuyHouse = (house) => {
+    if (ownedHouses[house.id]) return;
+    if (cash < house.price) {
+      showToast(`Need ₦${house.price.toLocaleString()} cash!`);
+      return;
+    }
+    setCash((c) => c - house.price);
+    setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
+    showToast(`Purchased ${house.name}!`);
+  };
 
-const handleTransferVault = (dir, amount) => {
-  if (dir === 'deposit' && cash >= amount) {
-    setCash((c) => c - amount);
-    setVault((v) => v + amount);
-  } else if (dir === 'withdraw' && vault >= amount) {
-    setVault((v) => v - amount);
-    setCash((c) => c + amount);
-  }
-};
+  const handleTransferVault = (direction, amount) => {
+    if (direction === 'deposit' && cash >= amount) {
+      setCash((c) => c - amount);
+      setVault((v) => v + amount);
+    } else if (direction === 'withdraw' && vault >= amount) {
+      setVault((v) => v - amount);
+      setCash((c) => c + amount);
+    }
+  };
 const [ownedHouses, setOwnedHouses] = useState({});
   const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
   const [otherPlayers, setOtherPlayers] = useState({});
@@ -513,14 +510,6 @@ if (rideObj) {
      activeZone={activeZone}
      onCloseZone={() => setActiveZone('none')}
    />
-      <CityCanvas
-        playerName={playerName}
-        onEnterZone={(z) => setActiveZone(z)}
-        controls={controls}
-        onCollisionBump={triggerCollisionFeedback}
-        carColor={carColor}
-        carModelUrl={carModelUrl}
-      />
 
       {/* TOP HUD */}
       <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
