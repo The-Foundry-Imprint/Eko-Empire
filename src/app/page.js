@@ -16,6 +16,9 @@ import {
   Smartphone,
   Compass,
   MoveHorizontal,
+  Car,
+  Copy,
+  Clock,
   RefreshCw,
 } from 'lucide-react';
 
@@ -77,7 +80,6 @@ const TOPUP_PACKS = [
   },
 ];
 
-// Update with your exact GTBank (NGN) & Grey (USD) payout account details
 const PAYOUT_ACCOUNTS = {
   NGN: {
     bankName: 'GTBank (Guaranty Trust Bank)',
@@ -183,11 +185,10 @@ export default function EkoEmpireGame() {
   const [logisticsLevel, setLogisticsLevel] = useState(0);
   const [uncollectedProfit, setUncollectedProfit] = useState(0);
 
-  // Top-Up Store & Manual Payment Verification State
   const [payCurrency, setPayCurrency] = useState('NGN');
   const [selectedPack, setSelectedPack] = useState(null);
   const [activeOrder, setActiveOrder] = useState(null);
-  const [orderSecondsLeft, setOrderSecondsLeft] = useState(1800); // 30-min countdown
+  const [orderSecondsLeft, setOrderSecondsLeft] = useState(1800);
 
   const [duelActive, setDuelActive] = useState(false);
   const [duelTimer, setDuelTimer] = useState(60);
@@ -195,16 +196,22 @@ export default function EkoEmpireGame() {
   const [duelScore, setDuelScore] = useState(0);
 
   const [controls, setControls] = useState({
-    forward: false,
-    backward: false,
+    gas: false,
+    rev: false,
     left: false,
     right: false,
     steer: 0,
   });
-const [activeTab, setActiveTab] = useState('home'); // 'home' | 'build' | 'map'
+
+  const [activeTab, setActiveTab] = useState('home');
   const [ownedHouses, setOwnedHouses] = useState({});
   const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
   const [otherPlayers, setOtherPlayers] = useState({});
+
+  const showToast = (msg) => {
+    setStatusToast(msg);
+    setTimeout(() => setStatusToast(''), 2800);
+  };
 
   const handleBuyHouse = (house) => {
     if (ownedHouses[house.id]) return;
@@ -226,22 +233,7 @@ const [activeTab, setActiveTab] = useState('home'); // 'home' | 'build' | 'map'
       setCash((c) => c + amount);
     }
   };
-const [ownedHouses, setOwnedHouses] = useState({});
-  const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
-  const [otherPlayers, setOtherPlayers] = useState({});
 
-  const handleBuyHouse = (house) => {
-    if (ownedHouses[house.id] || cash < house.price) return;
-    setCash((prev) => prev - house.price);
-    setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
-  };
-
-  const showToast = (msg) => {
-    setStatusToast(msg);
-    setTimeout(() => setStatusToast(''), 2800);
-  };
-
-  // 1. Initialize Player ID & Load Save from Supabase (or localStorage fallback)
   useEffect(() => {
     async function initPlayer() {
       let id = localStorage.getItem('eko_player_id');
@@ -272,13 +264,13 @@ const [ownedHouses, setOwnedHouses] = useState({});
           setLogisticsLevel(Number(data.logistics_level ?? 0));
           const savedCars = Array.isArray(data.owned_cars) ? data.owned_cars : ['danfo'];
           setOwnedCars(savedCars);
-         const eq = data.equipped_car || 'danfo';
-setEquippedCar(eq);
-const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq) || CAR_PARK_RIDES[0];
-if (rideObj) {
-  setCarColor(rideObj.color);
-  setCarModelUrl(rideObj.modelUrl);
-}
+          const eq = data.equipped_car || 'danfo';
+          setEquippedCar(eq);
+          const rideObj = CAR_PARK_RIDES.find((r) => r.id === eq) || CAR_PARK_RIDES[0];
+          if (rideObj) {
+            setCarColor(rideObj.color);
+            setCarModelUrl(rideObj.modelUrl);
+          }
         } else {
           await supabase.from('player_saves').insert({
             player_id: id,
@@ -293,7 +285,6 @@ if (rideObj) {
     initPlayer();
   }, []);
 
-  // 2. Auto-Save Wallet, Cars & Businesses to Supabase whenever they change
   useEffect(() => {
     if (!isLoaded || !playerId || !supabase) return;
 
@@ -317,7 +308,6 @@ if (rideObj) {
     return () => clearTimeout(timer);
   }, [isLoaded, playerId, playerName, cash, vault, gems, suyaLevel, logisticsLevel, equippedCar, ownedCars]);
 
-  // 30-Minute Payment Countdown Timer
   useEffect(() => {
     if (!activeOrder || orderSecondsLeft <= 0) return;
     const t = setInterval(() => {
@@ -452,7 +442,7 @@ if (rideObj) {
   const shareWhatsAppDuel = () => {
     const challengeUrl = `${window.location.origin}?duel=${playerName}&score=${duelScore}`;
     const text = encodeURIComponent(
-      `🔥 I just scored ${duelScore} in Eko Empire 3D! Beat my score in 60s: ${challengeUrl}`
+      `I just scored ${duelScore} in Eko Empire 3D! Beat my score in 60s: ${challengeUrl}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
@@ -464,52 +454,55 @@ if (rideObj) {
   const secs = String(orderSecondsLeft % 60).padStart(2, '0');
 
   return (
-    <main className="relative w-screen h-[100dvh] overflow-hidden select-none font-sans text-white bg-slate-950">
+    <main className="relative w-screen h-[100dvh] overflow-hidden touch-none select-none font-sans text-white bg-slate-950">
       {bumpAlert && (
         <div className="absolute inset-0 border-4 border-rose-500/80 pointer-events-none z-10" />
       )}
 
-{statusToast && (
+      {statusToast && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-emerald-400/60 text-emerald-300 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-2xl z-30">
           {statusToast}
         </div>
       )}
-<CityCanvas
-     playerName={playerName}
-     onEnterZone={(z) => setActiveZone(z)}
-     controls={controls}
-     onCollisionBump={triggerCollisionFeedback}
-     carColor={carColor}
-     carModelUrl={carModelUrl}
-     ownedHouses={ownedHouses}
-   />
-<EkoSocialHUD
-  playerName={playerName}
-  cash={cash}
-  vault={vault}
-  onOpenStore={() => setActiveZone('store')}
-  onOpenZone={(z) => setActiveZone(z)}
-  activeZone={activeZone}
-  ownedHouses={ownedHouses}
-  onBuyHouse={handleBuyHouse}
-  onTransferVault={handleTransferVault}
-  onWorkShift={(pay) => setCash((c) => c + pay)}
-  setControls={setControls}
-  activeTab={activeTab}
-  onSelectTab={setActiveTab}
-/>
-   <LagosExtrasHUD
-     playerName={playerName}
-     playerPos={playerPos}
-     otherPlayers={otherPlayers}
-     cash={cash}
-     vault={vault}
-     onTransferVault={handleTransferVault}
-     ownedHouses={ownedHouses}
-     onBuyHouse={handleBuyHouse}
-     activeZone={activeZone}
-     onCloseZone={() => setActiveZone('none')}
-   />
+
+      <CityCanvas
+        playerName={playerName}
+        onEnterZone={(z) => setActiveZone(z)}
+        controls={controls}
+        onCollisionBump={triggerCollisionFeedback}
+        carColor={carColor}
+        carModelUrl={carModelUrl}
+        ownedHouses={ownedHouses}
+      />
+
+      <EkoSocialHUD
+        playerName={playerName}
+        cash={cash}
+        vault={vault}
+        onOpenStore={() => setActiveZone('store')}
+        onOpenZone={(z) => setActiveZone(z)}
+        activeZone={activeZone}
+        ownedHouses={ownedHouses}
+        onBuyHouse={handleBuyHouse}
+        onTransferVault={handleTransferVault}
+        onWorkShift={(pay) => setCash((c) => c + pay)}
+        setControls={setControls}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+      />
+
+      <LagosExtrasHUD
+        playerName={playerName}
+        playerPos={playerPos}
+        otherPlayers={otherPlayers}
+        cash={cash}
+        vault={vault}
+        onTransferVault={handleTransferVault}
+        ownedHouses={ownedHouses}
+        onBuyHouse={handleBuyHouse}
+        activeZone={activeZone}
+        onCloseZone={() => setActiveZone('none')}
+      />
 
       {/* TOP HUD */}
       <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
@@ -537,7 +530,7 @@ if (rideObj) {
             <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded-md">+ BUY</span>
           </button>
           <span className="hidden md:flex items-center gap-1 text-[10px] text-slate-400 pl-1">
-          <RefreshCw className="w-3.5 h-3.5 text-emerald-400"/>
+            <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
             {syncStatus}
           </span>
         </div>
@@ -598,18 +591,28 @@ if (rideObj) {
           {controlMode === 'arrows' && (
             <>
               <button
-                onPointerDown={() => setControls((c) => ({ ...c, left: true }))}
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setControls((c) => ({ ...c, left: true }));
+                }}
                 onPointerUp={() => setControls((c) => ({ ...c, left: false }))}
                 onPointerLeave={() => setControls((c) => ({ ...c, left: false }))}
-                className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/85 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none"
+                onPointerCancel={() => setControls((c) => ({ ...c, left: false }))}
+                className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/85 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none select-none"
               >
                 ◀
               </button>
               <button
-                onPointerDown={() => setControls((c) => ({ ...c, right: true }))}
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setControls((c) => ({ ...c, right: true }));
+                }}
                 onPointerUp={() => setControls((c) => ({ ...c, right: false }))}
                 onPointerLeave={() => setControls((c) => ({ ...c, right: false }))}
-                className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/85 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none"
+                onPointerCancel={() => setControls((c) => ({ ...c, right: false }))}
+                className="w-12 h-12 sm:w-14 sm:h-14 bg-slate-900/85 active:bg-sky-500 active:text-slate-950 border border-slate-700 rounded-2xl font-bold text-lg touch-none select-none"
               >
                 ▶
               </button>
@@ -633,7 +636,7 @@ if (rideObj) {
           )}
         </div>
 
-<div className="flex gap-2 pointer-events-auto">
+        <div className="flex gap-2 pointer-events-auto">
           <button
             type="button"
             onPointerDown={(e) => {
@@ -743,20 +746,14 @@ if (rideObj) {
             <div className="grid grid-cols-2 gap-3">
               <button
                 disabled={cash < 10000}
-                onClick={() => {
-                  setCash((c) => c - 10000);
-                  setVault((v) => v + 10000);
-                }}
+                onClick={() => handleTransferVault('deposit', 10000)}
                 className="bg-emerald-500 disabled:opacity-40 text-slate-950 font-extrabold py-3 rounded-2xl cursor-pointer"
               >
                 Save ₦10,000
               </button>
               <button
                 disabled={vault < 10000}
-                onClick={() => {
-                  setVault((v) => v - 10000);
-                  setCash((c) => c + 10000);
-                }}
+                onClick={() => handleTransferVault('withdraw', 10000)}
                 className="bg-slate-800 disabled:opacity-40 text-white font-extrabold py-3 rounded-2xl cursor-pointer"
               >
                 Withdraw ₦10,000
@@ -857,23 +854,24 @@ if (rideObj) {
                       </p>
                     </div>
                     <button
-onClick={() => {
-  if (owned) {
-    setEquippedCar(ride.id);
-    setCarColor(ride.color);
-    setCarModelUrl(ride.modelUrl);
-    showToast(`Equipped ${ride.name}!`);
-  } else if (cash >= ride.price) {
-    setCash((c) => c - ride.price);
-    setOwnedCars((prev) => [...prev, ride.id]);
-    setEquippedCar(ride.id);
-    setCarColor(ride.color);
-    setCarModelUrl(ride.modelUrl);
-    showToast(`Bought & equipped ${ride.name}!`);
-  }
-}}
-                      disabled={active || (!owned && cash < ride.price)}
-                      className="bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs cursor-pointer"
+                      onClick={() => {
+                        if (owned) {
+                          setEquippedCar(ride.id);
+                          setCarColor(ride.color);
+                          setCarModelUrl(ride.modelUrl);
+                          showToast(`Equipped ${ride.name}!`);
+                        } else if (cash >= ride.price) {
+                          setCash((c) => c - ride.price);
+                          setOwnedCars((prev) => [...prev, ride.id]);
+                          setEquippedCar(ride.id);
+                          setCarColor(ride.color);
+                          setCarModelUrl(ride.modelUrl);
+                          showToast(`Bought & equipped ${ride.name}!`);
+                        } else {
+                          showToast(`Need ₦${ride.price.toLocaleString()} cash!`);
+                        }
+                      }}
+                      className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer"
                     >
                       {active ? 'Active' : owned ? 'Equip' : 'Buy'}
                     </button>
@@ -885,199 +883,91 @@ onClick={() => {
         </div>
       )}
 
-      {/* MARKET / STATION / HOTEL / RESORT / MOSQUE / CHURCH MODAL */}
-      {currentLandmark &&
-        ['market', 'station', 'hotel', 'resort', 'mosque', 'church'].includes(activeZone) && (
-          <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
-              <div className="flex justify-between items-center mb-3">
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider font-bold text-amber-400">
-                    {currentLandmark.category}
-                  </span>
-                  <h2 className="text-lg sm:text-xl font-extrabold">{currentLandmark.name}</h2>
-                </div>
-                <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-sm text-slate-300 mb-4">
-                {activeZone === 'market' && 'Flip market goods in Balogun & Ikeja Market for quick hustle cash.'}
-                {activeZone === 'station' && 'Refuel, run transit routes, and grab a quick station payout.'}
-                {activeZone === 'hotel' && 'Check into VI Grand Hotel to recharge your energy and boost your status.'}
-                {activeZone === 'resort' && 'Relax by Lekki Beach & Lagoon Resort and earn coastal VIP bonuses.'}
-                {activeZone === 'mosque' && 'Pause at Lagos Central Mosque for calm reflection and community peace.'}
-                {activeZone === 'church' && 'Visit Lagos Grace Cathedral for peaceful reflection and community fellowship.'}
-              </p>
-
-              <div className="flex gap-2.5">
-                {['market', 'station', 'hotel', 'resort'].includes(activeZone) && (
-                  <button
-                    onClick={() => {
-                      const payout =
-                        activeZone === 'market'
-                          ? 12000
-                          : activeZone === 'station'
-                          ? 9000
-                          : activeZone === 'resort'
-                          ? 15000
-                          : 8000;
-                      setCash((c) => c + payout);
-                      showToast(`Earned +₦${payout.toLocaleString()} at ${currentLandmark.name}!`);
-                      setActiveZone('none');
-                    }}
-                    className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm cursor-pointer"
-                  >
-                    Hustle & Collect Cash
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    showToast(`Checked into ${currentLandmark.name}.`);
-                    setActiveZone('none');
-                  }}
-                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl text-sm cursor-pointer"
-                >
-                  Stay / Visit
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-      {/* REAL-MONEY TOP-UP STORE MODAL (GTBANK NGN + GREY USD + 30-MIN TIMER) */}
+      {/* TOP-UP STORE MODAL */}
       {activeZone === 'store' && (
-        <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
+        <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-20 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
             <div className="flex justify-between items-center mb-3">
               <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-amber-400">
-                <Wallet className="w-5 h-5 sm:w-6 sm:h-6" /> Eko VIP Top-Up Store
+                <Gem className="w-5 h-5" /> Eko VIP Top-Up Store
               </h2>
-              <button
-                onClick={() => {
-                  setActiveOrder(null);
-                  setSelectedPack(null);
-                  setActiveZone('none');
-                }}
-                className="p-1.5 bg-slate-800 rounded-full cursor-pointer"
-              >
+              <button onClick={() => setActiveZone('none')} className="p-1.5 bg-slate-800 rounded-full cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {!activeOrder ? (
               <>
-                {/* NGN / USD Currency Switcher */}
-                <div className="flex items-center justify-between bg-slate-800/90 p-1.5 rounded-2xl mb-4">
+                <div className="flex gap-2 mb-4">
                   <button
                     onClick={() => setPayCurrency('NGN')}
                     className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                      payCurrency === 'NGN' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+                      payCurrency === 'NGN' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                     }`}
                   >
-                    🇳🇬 Pay in NGN (GTBank)
+                    NGN (GTBank)
                   </button>
                   <button
                     onClick={() => setPayCurrency('USD')}
                     className={`flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                      payCurrency === 'USD' ? 'bg-sky-400 text-slate-950' : 'text-slate-300'
+                      payCurrency === 'USD' ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300'
                     }`}
                   >
-                    🇺🇸 Pay in USD (Grey)
+                    USD (Grey)
                   </button>
                 </div>
 
-                <div className="space-y-3">
-                  {TOPUP_PACKS.map((pack) => {
-                    const displayPrice =
-                      payCurrency === 'NGN'
-                        ? `₦${pack.ngnPrice.toLocaleString()}`
-                        : `$${pack.usdPrice.toFixed(2)}`;
-                    return (
-                      <div key={pack.id} className="bg-slate-800 p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-2">
-                        <div>
-                          <p className="font-bold text-amber-400 text-sm sm:text-base">{pack.name}</p>
-                          <p className="text-xs text-slate-300">{pack.bonus}</p>
-                        </div>
-                        <button
-                          onClick={() => startTopUpOrder(pack)}
-                          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
-                        >
-                          {displayPrice}
-                        </button>
+                <div className="space-y-2.5">
+                  {TOPUP_PACKS.map((pack) => (
+                    <div key={pack.id} className="bg-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+                      <div>
+                        <p className="font-bold text-sm">{pack.name}</p>
+                        <p className="text-xs text-emerald-400">{pack.bonus}</p>
                       </div>
-                    );
-                  })}
+                      <button
+                        onClick={() => startTopUpOrder(pack)}
+                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs cursor-pointer"
+                      >
+                        {payCurrency === 'NGN' ? `₦${pack.ngnPrice.toLocaleString()}` : `$${pack.usdPrice}`}
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </>
             ) : (
-              <div className="space-y-3.5">
-                {/* 30-Minute Expiration Timer */}
-                <div className="flex items-center justify-between bg-amber-500/15 border border-amber-500/40 px-3.5 py-2 rounded-xl text-xs">
-                  <span className="font-bold text-amber-300">Order Ref: {activeOrder.order_ref}</span>
-                  <span className="flex items-center gap-1 font-mono font-extrabold text-amber-400">
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between bg-slate-800/90 px-3.5 py-2.5 rounded-2xl">
+                  <span className="text-slate-300">Ref: <strong className="text-white">{activeOrder.order_ref}</strong></span>
+                  <span className="flex items-center gap-1 text-amber-300 font-bold">
                     <Clock className="w-3.5 h-3.5" /> {mins}:{secs}
                   </span>
                 </div>
 
-                <div className="bg-slate-800/95 border border-slate-700 p-4 rounded-2xl space-y-2.5 text-xs sm:text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Package</span>
-                    <span className="font-bold text-white">{selectedPack?.name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Amount to Transfer</span>
-                    <span className="font-extrabold text-emerald-400">
-                      {activeOrder.currency === 'NGN'
-                        ? `₦${Number(activeOrder.amount_due).toLocaleString()}`
-                        : `$${Number(activeOrder.amount_due).toFixed(2)}`}
-                    </span>
-                  </div>
-                  <div className="h-[1px] bg-slate-700 my-1" />
-                  <div>
-                    <p className="text-slate-400 text-[11px]">Bank / Provider</p>
-                    <p className="font-bold text-white">{PAYOUT_ACCOUNTS[activeOrder.currency].bankName}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400 text-[11px]">Account Name</p>
-                    <p className="font-bold text-white">{PAYOUT_ACCOUNTS[activeOrder.currency].accountName}</p>
-                  </div>
-                  <div className="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl">
-                    <div>
-                      <p className="text-slate-400 text-[10px]">Account Number</p>
-                      <p className="font-mono font-extrabold text-base text-amber-400">
-                        {PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber}
-                      </p>
-                    </div>
+                <div className="bg-slate-800 p-3.5 rounded-2xl space-y-1.5">
+                  <p className="text-slate-400">
+                    Transfer <strong className="text-emerald-400">
+                      {activeOrder.currency === 'NGN' ? `₦${activeOrder.amount_due.toLocaleString()}` : `$${activeOrder.amount_due}`}
+                    </strong> for <strong>{selectedPack?.name}</strong>
+                  </p>
+                  <p>Bank: <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].bankName}</strong></p>
+                  <p>Account Name: <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].accountName}</strong></p>
+                  <div className="flex items-center justify-between pt-1">
+                    <span>Account #: <strong>{PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber}</strong></span>
                     <button
-                      onClick={() =>
-                        copyText(PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber, 'Account number')
-                      }
-                      className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+                      onClick={() => copyText(PAYOUT_ACCOUNTS[activeOrder.currency].accountNumber, 'Account number')}
+                      className="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center gap-1 font-bold cursor-pointer"
                     >
-                      <Copy className="w-4 h-4 text-amber-400" />
+                      <Copy className="w-3 h-3" /> Copy
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    Include <span className="text-white font-bold">{activeOrder.order_ref}</span> in your transfer narration for instant verification.
-                  </p>
                 </div>
 
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setActiveOrder(null)}
-                    className="px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-2xl text-xs font-bold cursor-pointer"
-                  >
-                    Back
-                  </button>
-                  <button
-                    onClick={confirmTransferSent}
-                    className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                   <Check className="w-4 h-4"/> I Have Made the Transfer
-                  </button>
-                </div>
+                <button
+                  onClick={confirmTransferSent}
+                  className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl cursor-pointer"
+                >
+                  I Have Sent Transfer
+                </button>
               </div>
             )}
           </div>
