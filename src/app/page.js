@@ -1,5 +1,6 @@
 'use client';
 
+import { EkoSocialHUD } from '../components/EkoSocialHUD';
 import { LagosExtrasHUD } from '../components/LagosExtrasHUD';
 import React, { useState, useEffect, useRef } from 'react';
 import { CityCanvas, LAGOS_LANDMARKS } from '../components/CityCanvas';
@@ -205,6 +206,29 @@ export default function EkoEmpireGame() {
     right: false,
     steer: 0,
   });
+  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'build' | 'map'
+const [ownedHouses, setOwnedHouses] = useState({});
+
+const handleBuyHouse = (house) => {
+  if (ownedHouses[house.id]) return;
+  if (cash < house.price) {
+    showToast(`Need ₦${house.price.toLocaleString()} cash!`);
+    return;
+  }
+  setCash((c) => c - house.price);
+  setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
+  showToast(`Purchased ${house.name}!`);
+};
+
+const handleTransferVault = (dir, amount) => {
+  if (dir === 'deposit' && cash >= amount) {
+    setCash((c) => c - amount);
+    setVault((v) => v + amount);
+  } else if (dir === 'withdraw' && vault >= amount) {
+    setVault((v) => v - amount);
+    setCash((c) => c + amount);
+  }
+};
 const [ownedHouses, setOwnedHouses] = useState({});
   const [playerPos, setPlayerPos] = useState({ x: 0, z: 6, rotY: 0 });
   const [otherPlayers, setOtherPlayers] = useState({});
@@ -471,7 +495,21 @@ if (rideObj) {
      carModelUrl={carModelUrl}
      ownedHouses={ownedHouses}
    />
-
+<EkoSocialHUD
+  playerName={playerName}
+  cash={cash}
+  vault={vault}
+  onOpenStore={() => setActiveZone('store')}
+  onOpenZone={(z) => setActiveZone(z)}
+  activeZone={activeZone}
+  ownedHouses={ownedHouses}
+  onBuyHouse={handleBuyHouse}
+  onTransferVault={handleTransferVault}
+  onWorkShift={(pay) => setCash((c) => c + pay)}
+  setControls={setControls}
+  activeTab={activeTab}
+  onSelectTab={setActiveTab}
+/>
    <LagosExtrasHUD
      playerName={playerName}
      playerPos={playerPos}
