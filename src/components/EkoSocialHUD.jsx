@@ -101,6 +101,8 @@ export function EkoSocialHUD({
   vault = 20000,
   gems = 15,
   comfort = 60,
+  activeZone = 'none',
+  onOpenZone,
   onOpenStore,
   onTransferVault,
   isAtHome = true,
