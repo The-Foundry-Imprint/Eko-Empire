@@ -331,7 +331,7 @@ export function EkoSocialHUD({
             </button>
           </div>
 
-          <div className="fixed bottom-20 right-4 z-30 flex gap-2 pointer-events-auto">
+      <div className="fixed bottom-20 right-4 z-30 flex gap-2 pointer-events-auto">
             <button
               type="button"
               onPointerDown={(e) => {
@@ -360,41 +360,42 @@ export function EkoSocialHUD({
             </button>
           </div>
         </>
+      )}
+
       {/* DESTINATION ACTION BUTTON WHEN INSIDE A LANDMARK RING */}
-    {!isAtHome && activeZone && activeZone !== 'none' && (
-      <div className="fixed bottom-32 right-3 z-30 pointer-events-auto">
-        <button
-          type="button"
-          onClick={() => onOpenZone?.(activeZone)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow-xl cursor-pointer"
-        >
-          <span>
-            {activeZone === 'tycoon' && '🏢 Enter Company HQ (Make Money)'}
-            {activeZone === 'bank' && '🏦 Enter Eko Bank (Vault & Cash)'}
-            {activeZone === 'market' && '🛍️ Enter Market (Hustle & Sell)'}
-            {activeZone === 'car_park' && '🚗 Enter Motor Park (Dispatch)'}
-            {activeZone === 'game_spot' && '🎮 Enter Arcade (Play & Earn)'}
-            {activeZone === 'hotel' && '🏨 Enter VI Grand Hotel (VIP Gig)'}
-            {activeZone === 'resort' && '🏖️ Enter Lekki Resort (Beach Gig)'}
-            {activeZone === 'club' && '🎶 Enter Eko Vibes Club (Night Gig)'}
-            {activeZone === 'mosque' && '🕌 Visit Central Mosque'}
-            {activeZone === 'church' && '⛪ Visit Grace Cathedral'}
-            {![
-              'tycoon',
-              'bank',
-              'market',
-              'car_park',
-              'game_spot',
-              'hotel',
-              'resort',
-              'club',
-              'mosque',
-              'church',
-            ].includes(activeZone) && '📍 Enter Location'}
-          </span>
-        </button>
-      </div>
-    )}
+      {!isAtHome && activeZone && activeZone !== 'none' && (
+        <div className="fixed bottom-32 right-3 z-30 pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => onOpenZone?.(activeZone)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow-xl cursor-pointer"
+          >
+            <span>
+              {activeZone === 'tycoon' && '🏢 Enter Company HQ (Make Money)'}
+              {activeZone === 'bank' && '🏦 Enter Eko Bank (Vault & Cash)'}
+              {activeZone === 'market' && '🛍️ Enter Market (Hustle & Sell)'}
+              {activeZone === 'car_park' && '🚗 Enter Motor Park (Dispatch)'}
+              {activeZone === 'game_spot' && '🎮 Enter Arcade (Play & Earn)'}
+              {activeZone === 'hotel' && '🏨 Enter VI Grand Hotel (VIP Gig)'}
+              {activeZone === 'resort' && '🏖️ Enter Lekki Resort (Beach Gig)'}
+              {activeZone === 'club' && '🎶 Enter Eko Vibes Club (Night Gig)'}
+              {activeZone === 'mosque' && '🕌 Visit Central Mosque'}
+              {activeZone === 'church' && '⛪ Visit Grace Cathedral'}
+              {![
+                'tycoon',
+                'bank',
+                'market',
+                'car_park',
+                'game_spot',
+                'hotel',
+                'resort',
+                'club',
+                'mosque',
+                'church',
+              ].includes(activeZone) && '📍 Enter Location'}
+            </span>
+          </button>
+        </div>
       )}
 
       {/* INTERACTIVE HOME LIVING FURNITURE ACTIONS */}
