@@ -77,6 +77,7 @@ export default function EkoEmpireGame() {
   const [playerPos, setPlayerPos] = useState({ x: 0, z: 1.5, rotY: 0 });
   const [zoomDist, setZoomDist] = useState(11);
   const [camYaw, setCamYaw] = useState(0);
+  const [camPitch, setCamPitch] = useState(0.68);
   const [navTarget, setNavTarget] = useState(null);
 
   const [equippedCar, setEquippedCar] = useState('danfo');
@@ -423,6 +424,8 @@ export default function EkoEmpireGame() {
         onZoomChange={setZoomDist}    
         camYaw={camYaw}
         onCamYawChange={setCamYaw}
+        camPitch={camPitch}
+        onCamPitchChange={setCamPitch}
         isAtHome={isAtHome}
         ownedFurniture={ownedFurniture}
         activeHomeActivity={activeHomeActivity}
@@ -453,6 +456,8 @@ export default function EkoEmpireGame() {
         onZoomChange={setZoomDist}
         camYaw={camYaw}
         onCamYawChange={setCamYaw}
+        camPitch={camPitch}
+        onCamPitchChange={setCamPitch}
         onChangeTravelMode={setTravelMode}
         controlMode={controlMode}
         onCycleControlMode={handleCycleControlMode}
