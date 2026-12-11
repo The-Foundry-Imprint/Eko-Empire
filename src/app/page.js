@@ -86,6 +86,7 @@ export default function EkoEmpireGame() {
   const [ownedCars, setOwnedCars] = useState(['danfo']);
 
   const [ownedHouses, setOwnedHouses] = useState({});
+  const [activeHomeId, setActiveHomeId] = useState('home_rank1_meadow');
   const [ownedFurniture, setOwnedFurniture] = useState(['sofa_lounge']);
   const [activeHomeActivity, setActiveHomeActivity] = useState(null);
   const [homeVibeText, setHomeVibeText] = useState('Enjoying a quiet morning at home');
@@ -281,6 +282,7 @@ export default function EkoEmpireGame() {
     }
     setCash((c) => c - house.price);
     setOwnedHouses((prev) => ({ ...prev, [house.id]: playerName }));
+    setActiveHomeId(house.id);
     setIsAtHome(true);
     setHomeVibeText(`Welcome to your new ${house.name}!`);
     showToast(`Bought ${house.name}!`);
@@ -304,6 +306,14 @@ export default function EkoEmpireGame() {
     setComfort((prev) => Math.min(100, prev + (item.comfortGain || 10)));
     setCash((c) => c + (item.rewardCash || 1000));
     showToast(`${item.actionLabel}! +₦${(item.rewardCash || 1000).toLocaleString()}`);
+  };
+  const handleInteractHomeProp = (prop) => {
+    if (!prop) return;
+    setActiveHomeActivity(prop.id);
+    setHomeVibeText(prop.statusText || `${prop.name} in use`);
+    setComfort((prev) => Math.min(100, prev + (prop.comfortGain || 10)));
+    setCash((c) => c + (prop.rewardCash || 1000));
+    showToast(`${prop.actionLabel || prop.name}! +₦${(prop.rewardCash || 1000).toLocaleString()}`);
   };
 
   const handleEnterLocation = (zone) => {
@@ -429,6 +439,8 @@ export default function EkoEmpireGame() {
         isAtHome={isAtHome}
         ownedFurniture={ownedFurniture}
         activeHomeActivity={activeHomeActivity}
+        activeHomeId={activeHomeId}
+        onInteractHomeProp={handleInteractHomeProp}
         ownedCars={ownedCars}
         carColor={carColor}
         carModelUrl={carModelUrl}
