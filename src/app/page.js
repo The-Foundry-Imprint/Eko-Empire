@@ -75,6 +75,7 @@ export default function EkoEmpireGame() {
   const [tiltEnabled, setTiltEnabled] = useState(false);
 
   const [playerPos, setPlayerPos] = useState({ x: 0, z: 1.5, rotY: 0 });
+  const [zoomDist, setZoomDist] = useState(11);
   const [navTarget, setNavTarget] = useState(null);
 
   const [equippedCar, setEquippedCar] = useState('danfo');
