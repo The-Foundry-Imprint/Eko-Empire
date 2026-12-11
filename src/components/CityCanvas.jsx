@@ -668,6 +668,7 @@ function PlayerMover({
   isAtHome = true,
   zoomDist = 11,
   camYaw = 0,
+  camPitch = 0.68,
   onPositionBroadcast,
   onPositionUpdate,
   onCollisionBump,
@@ -767,25 +768,27 @@ function PlayerMover({
     actor.rotation.y = headingRef.current + Math.PI;
 
 const effectiveZoom = THREE.MathUtils.clamp(zoomDist, 4.5, 38);
+  const clampedPitch = THREE.MathUtils.clamp(camPitch, 0.18, 1.32);
   const orbitAngle = headingRef.current + camYaw;
+  const horizDist = Math.max(2.5, Math.cos(clampedPitch) * effectiveZoom);
+  const vertHeight = Math.max(1.8, Math.sin(clampedPitch) * effectiveZoom);
+
   if (isAtHome) {
     const homeScale = effectiveZoom / 11;
-    const homeRadius = Math.hypot(7.5, 8.5) * homeScale;
     const baseAngle = Math.atan2(7.5, 8.5) + camYaw;
     camTargetVec.set(
-      actor.position.x + Math.sin(baseAngle) * homeRadius,
-      7.5 * homeScale,
-      actor.position.z + Math.cos(baseAngle) * homeRadius
+      actor.position.x + Math.sin(baseAngle) * horizDist,
+      Math.max(2.2, vertHeight * homeScale),
+      actor.position.z + Math.cos(baseAngle) * horizDist
     );
     state.camera.position.lerp(camTargetVec, 1 - Math.exp(-7 * dt));
     lookAtVec.set(actor.position.x, 0.8, actor.position.z);
     state.camera.lookAt(lookAtVec);
   } else {
-    const camHeight = Math.max(3.2, effectiveZoom * 0.68);
     camTargetVec.set(
-      actor.position.x - Math.sin(orbitAngle) * effectiveZoom,
-      actor.position.y + camHeight,
-      actor.position.z - Math.cos(orbitAngle) * effectiveZoom
+      actor.position.x - Math.sin(orbitAngle) * horizDist,
+      actor.position.y + vertHeight,
+      actor.position.z - Math.cos(orbitAngle) * horizDist
     );
     state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
     lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
@@ -867,6 +870,8 @@ export function CityCanvas({
   onZoomChange,
   camYaw = 0,
   onCamYawChange,
+  camPitch = 0.68,
+  onCamPitchChange,
   ownedFurniture = [],
   activeHomeActivity = null,
   ownedCars = ['danfo'],
@@ -883,6 +888,7 @@ export function CityCanvas({
   const pinchStartDistRef = useRef(null);
   const pinchStartZoomRef = useRef(zoomDist);
 const dragLastXRef = useRef(null);
+  const dragLastYRef = useRef(null);
   
   useEffect(() => {
     if (!supabase) return;
@@ -950,23 +956,31 @@ const dragLastXRef = useRef(null);
   };
 const handlePointerDown = (e) => {
     if (e.touches && e.touches.length === 2) return;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    dragLastXRef.current = clientX;
+    const point = e.touches ? e.touches[0] : e;
+    dragLastXRef.current = point.clientX;
+    dragLastYRef.current = point.clientY;
   };
 
   const handlePointerMove = (e) => {
     if (e.touches && e.touches.length === 2) return;
-    if (dragLastXRef.current === null) return;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const dx = clientX - dragLastXRef.current;
-    dragLastXRef.current = clientX;
+    if (dragLastXRef.current === null || dragLastYRef.current === null) return;
+    const point = e.touches ? e.touches[0] : e;
+    const dx = point.clientX - dragLastXRef.current;
+    const dy = point.clientY - dragLastYRef.current;
+    dragLastXRef.current = point.clientX;
+    dragLastYRef.current = point.clientY;
+
     if (Math.abs(dx) > 0.5) {
-      onCamYawChange?.((prev) => (typeof prev === 'function' ? prev(camYaw - dx * 0.008) : camYaw - dx * 0.008));
+      onCamYawChange?.(camYaw - dx * 0.008);
+    }
+    if (Math.abs(dy) > 0.5) {
+      onCamPitchChange?.(THREE.MathUtils.clamp(camPitch + dy * 0.006, 0.18, 1.32));
     }
   };
 
   const handlePointerUp = () => {
     dragLastXRef.current = null;
+    dragLastYRef.current = null;
   };
   return (
  <div
@@ -1252,6 +1266,7 @@ const handlePointerDown = (e) => {
           isAtHome={isAtHome}
           zoomDist={zoomDist}
           camYaw={camYaw}
+          camPitch={camPitch}
           onPositionUpdate={onPlayerPositionChange}
           onPositionBroadcast={handleBroadcast}
           onCollisionBump={onCollisionBump}
