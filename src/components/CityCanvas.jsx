@@ -327,6 +327,23 @@ const RUNWAY_PLANES = [
   { pos: [-12, 0.9, -52], halfW: 3.6, halfD: 3.4 },
   { pos: [12, 0.9, -52], halfW: 3.6, halfD: 3.4 },
 ];
+const RURAL_MEADOWS = [
+  { pos: [-26, 0.005, -26], size: [14, 0.01, 12], color: '#65a30d' },
+  { pos: [-52, 0.005, -10], size: [12, 0.01, 18], color: '#4d7c0f' },
+  { pos: [-28, 0.005, 22], size: [16, 0.01, 14], color: '#65a30d' },
+  { pos: [-52, 0.005, 24], size: [12, 0.01, 16], color: '#4d7c0f' },
+];
+
+const RURAL_GARDEN_BEDS = [
+  { pos: [-14, 0.12, -14], size: [2.6, 0.24, 1.4], color: '#16a34a' },
+  { pos: [-36, 0.12, -14], size: [3.0, 0.24, 1.4], color: '#22c55e' },
+  { pos: [-14, 0.12, 18], size: [2.6, 0.24, 1.4], color: '#16a34a' },
+];
+
+const RURAL_FENCES = [
+  { pos: [-12, 0.45, -24], halfW: 4.5, halfD: 0.35, size: [9, 0.9, 0.35] },
+  { pos: [-12, 0.45, 8], halfW: 4.5, halfD: 0.35, size: [9, 0.9, 0.35] },
+];
 
 function pushOutOfCircle(pos, cx, cz, obstacleRadius, entityRadius) {
   const minDist = obstacleRadius + entityRadius;
@@ -406,6 +423,28 @@ function resolveCollisions(pos, radius = 1.55) {
   // Parked aircraft on the airport runway
   for (const plane of RUNWAY_PLANES) {
     if (pushOutOfBox(pos, plane.pos[0], plane.pos[2], plane.halfW, plane.halfD, radius)) {
+      collided = true;
+    }
+  }
+  // Rural wooden/stone fences
+  for (const fence of RURAL_FENCES) {
+    if (pushOutOfBox(pos, fence.pos[0], fence.pos[2], fence.halfW, fence.halfD, radius)) {
+      collided = true;
+    }
+  }
+
+  // Rural raised garden beds
+  for (const bed of RURAL_GARDEN_BEDS) {
+    if (
+      pushOutOfBox(
+        pos,
+        bed.pos[0],
+        bed.pos[2],
+        bed.size[0] / 2,
+        bed.size[2] / 2,
+        radius
+      )
+    ) {
       collided = true;
     }
   }
@@ -991,7 +1030,31 @@ export function CityCanvas({
               <planeGeometry args={[90, 180]} />
               <meshStandardMaterial color="#d6c3a5" roughness={0.88} />
             </mesh>
+{RURAL_MEADOWS.map((m, idx) => (
+            <mesh
+              key={`rm-${idx}`}
+              position={m.pos}
+              rotation={[-Math.PI / 2, 0, 0]}
+              receiveShadow
+            >
+              <planeGeometry args={[m.size[0], m.size[2]]} />
+              <meshStandardMaterial color={m.color} roughness={0.9} />
+            </mesh>
+          ))}
 
+          {RURAL_GARDEN_BEDS.map((bed, idx) => (
+            <mesh key={`rgb-${idx}`} position={bed.pos} castShadow receiveShadow>
+              <boxGeometry args={bed.size} />
+              <meshStandardMaterial color={bed.color} roughness={0.75} />
+            </mesh>
+          ))}
+
+          {RURAL_FENCES.map((fence, idx) => (
+            <mesh key={`rf-${idx}`} position={fence.pos} castShadow receiveShadow>
+              <boxGeometry args={fence.size} />
+              <meshStandardMaterial color="#78350f" roughness={0.85} />
+            </mesh>
+          ))}
             <mesh position={[45, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[90, 180]} />
               <meshStandardMaterial color="#64748b" roughness={0.85} />
