@@ -10,6 +10,8 @@ import { supabase } from '../lib/supabase';
 export const LAGOS_LANDMARKS = [
   {
     id: 'tycoon',
+    district: 'rural',
+    archType: 'townhouse',
     category: 'Company HQ',
     name: 'Yaba Suya & Logistics HQ',
     url: '/models/suya-shop.glb',
@@ -18,115 +20,46 @@ export const LAGOS_LANDMARKS = [
     scale: 2,
     halfW: 4.5,
     halfD: 4.0,
-    color: '#fb923c',
-    fallbackSize: [7.5, 5, 6.5],
-  },
-  {
-    id: 'bank',
-    category: 'Bank',
-    name: 'Eko Safe Vault Bank',
-    url: '/models/bank-building.glb',
-    pos: [18, 0, -18],
-    zonePos: [18, 0.05, -10.5],
-    scale: 2,
-    halfW: 4.8,
-    halfD: 4.5,
-    color: '#34d399',
-    fallbackSize: [8, 9, 7.5],
+    color: '#d97706',
+    roofColor: '#9a3412',
+    fallbackSize: [7.5, 5.2, 6.5],
   },
   {
     id: 'market',
+    district: 'rural',
+    archType: 'townhouse',
     category: 'Market',
-    name: 'Balogun & Ikeja Market',
+    name: 'Balogun & Old-Town Market',
     url: '/models/market.glb',
     pos: [-42, 0, -18],
     zonePos: [-42, 0.05, -9.5],
     scale: 2.2,
     halfW: 6.2,
     halfD: 5.0,
-    color: '#fbbf24',
-    fallbackSize: [11, 4.5, 9],
+    color: '#e7d5b8',
+    roofColor: '#b45309',
+    fallbackSize: [11, 5.0, 9],
   },
   {
     id: 'car_park',
+    district: 'rural',
+    archType: 'townhouse',
     category: 'Car Park',
-    name: 'Oshodi Motor Park',
+    name: 'Oshodi Old-Town Terminal',
     url: '/models/car-park.glb',
     pos: [-42, 0, 18],
     zonePos: [-42, 0.05, 10.5],
     scale: 2.2,
     halfW: 6.2,
     halfD: 4.8,
-    color: '#facc15',
-    fallbackSize: [11, 3.2, 8.5],
-  },
-  {
-    id: 'station',
-    category: 'Station',
-    name: 'Lagos Rail & Fuel Station',
-    url: '/models/station.glb',
-    pos: [0, 0, -44],
-    zonePos: [0, 0.05, -35.5],
-    scale: 2.2,
-    halfW: 6.5,
-    halfD: 4.5,
-    color: '#7dd3fc',
-    fallbackSize: [12, 5, 8],
-  },
-  {
-    id: 'game_spot',
-    category: 'Game Spot',
-    name: 'Yaba Arcade & Game Spot',
-    url: '/models/game-spot.glb',
-    pos: [0, 0, -22],
-    zonePos: [0, 0.05, -15],
-    scale: 2,
-    halfW: 4.6,
-    halfD: 4.2,
-    color: '#c084fc',
-    fallbackSize: [8, 5.5, 7],
-  },
-  {
-    id: 'hotel',
-    category: 'Hotel',
-    name: 'VI Grand Hotel',
-    url: '/models/hotel.glb',
-    pos: [42, 0, -18],
-    zonePos: [42, 0.05, -9.5],
-    scale: 2.4,
-    halfW: 5.5,
-    halfD: 5.5,
-    color: '#f472b6',
-    fallbackSize: [9.5, 13, 9.5],
-  },
-  {
-    id: 'resort',
-    category: 'Resort',
-    name: 'Lekki Beach & Lagoon Resort',
-    url: '/models/resort.glb',
-    pos: [42, 0, 22],
-    zonePos: [42, 0.05, 13.5],
-    scale: 2.4,
-    halfW: 6.5,
-    halfD: 5.5,
-    color: '#2dd4bf',
-    fallbackSize: [11.5, 5.5, 9.5],
-  },
-  {
-    id: 'club',
-    category: 'Club',
-    name: 'Eko Vibes Nightclub',
-    url: '/models/club.glb',
-    pos: [20, 0, 26],
-    zonePos: [20, 0.05, 18.5],
-    scale: 2.1,
-    halfW: 5.0,
-    halfD: 4.6,
-    color: '#fb7185',
-    fallbackSize: [9, 6, 8],
+    color: '#fde68a',
+    roofColor: '#7c2d12',
+    fallbackSize: [11, 4.4, 8.5],
   },
   {
     id: 'mosque',
+    district: 'rural',
+    archType: 'townhouse',
     category: 'Mosque',
     name: 'Lagos Central Mosque',
     url: '/models/mosque.glb',
@@ -135,11 +68,110 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 5.5,
     halfD: 5.2,
-    color: '#4ade80',
-    fallbackSize: [9.5, 8, 9],
+    color: '#f5f5f4',
+    roofColor: '#15803d',
+    fallbackSize: [9.5, 7.5, 9],
+  },
+  {
+    id: 'bank',
+    district: 'urban',
+    archType: 'skyscraper',
+    category: 'Bank',
+    name: 'Eko Safe Vault Tower',
+    url: '/models/bank-building.glb',
+    pos: [18, 0, -18],
+    zonePos: [18, 0.05, -10.5],
+    scale: 2,
+    halfW: 4.8,
+    halfD: 4.5,
+    color: '#f8fafc',
+    roofColor: '#0f172a',
+    fallbackSize: [8, 13, 7.5],
+  },
+  {
+    id: 'station',
+    district: 'urban',
+    archType: 'airport',
+    category: 'Airport & Rail',
+    name: 'Murtala Airport & Rail Hub',
+    url: '/models/station.glb',
+    pos: [0, 0, -44],
+    zonePos: [0, 0.05, -35.5],
+    scale: 2.2,
+    halfW: 6.5,
+    halfD: 4.5,
+    color: '#e2e8f0',
+    roofColor: '#334155',
+    fallbackSize: [13, 5.5, 8],
+  },
+  {
+    id: 'game_spot',
+    district: 'urban',
+    archType: 'stadium',
+    category: 'Stadium & Arcade',
+    name: 'Teslim Arena & Game Spot',
+    url: '/models/game-spot.glb',
+    pos: [0, 0, -22],
+    zonePos: [0, 0.05, -15],
+    scale: 2,
+    halfW: 5.4,
+    halfD: 4.8,
+    color: '#cbd5e1',
+    roofColor: '#16a34a',
+    fallbackSize: [10, 4.5, 8.5],
+  },
+  {
+    id: 'hotel',
+    district: 'urban',
+    archType: 'skyscraper',
+    category: 'Hotel',
+    name: 'VI Grand Skyscraper Hotel',
+    url: '/models/hotel.glb',
+    pos: [42, 0, -18],
+    zonePos: [42, 0.05, -9.5],
+    scale: 2.4,
+    halfW: 5.5,
+    halfD: 5.5,
+    color: '#f1f5f9',
+    roofColor: '#1e293b',
+    fallbackSize: [9.5, 16, 9.5],
+  },
+  {
+    id: 'resort',
+    district: 'urban',
+    archType: 'midrise',
+    category: 'Resort',
+    name: 'Lekki Marina & Resort',
+    url: '/models/resort.glb',
+    pos: [42, 0, 22],
+    zonePos: [42, 0.05, 13.5],
+    scale: 2.4,
+    halfW: 6.5,
+    halfD: 5.5,
+    color: '#ffffff',
+    roofColor: '#0284c7',
+    fallbackSize: [11.5, 7.5, 9.5],
+  },
+  {
+    id: 'club',
+    district: 'urban',
+    archType: 'midrise',
+    category: 'Club',
+    name: 'Eko Vibes Rooftop Club',
+    url: '/models/club.glb',
+    pos: [20, 0, 26],
+    zonePos: [20, 0.05, 18.5],
+    scale: 2.1,
+    halfW: 5.0,
+    halfD: 4.6,
+    color: '#b91c1c',
+    roofColor: '#1e293b',
+    fallbackSize: [9, 8.5, 8],
   },
   {
     id: 'church',
+    district: 'urban',
+    archType: 'midrise',
     category: 'Church',
     name: 'Lagos Grace Cathedral',
     url: '/models/church.glb',
@@ -148,16 +180,18 @@ export const LAGOS_LANDMARKS = [
     scale: 2.2,
     halfW: 5.2,
     halfD: 5.8,
-    color: '#93c5fd',
-    fallbackSize: [9, 9.5, 10.5],
+    color: '#e2e8f0',
+    roofColor: '#1d4ed8',
+    fallbackSize: [9, 10, 10.5],
   },
 ];
 
 export const LAGOS_HOUSES = [
   {
     id: 'house_yaba_bungalow',
-    district: 'Yaba Quiet Close',
-    name: 'Yaba Cozy Bungalow',
+    district: 'Rural Old-Town Close',
+    archType: 'townhouse',
+    name: 'Cobblestone Courtyard Villa',
     price: 35000,
     url: '/models/house-bungalow.glb',
     pos: [-18, 0, 14],
@@ -165,13 +199,15 @@ export const LAGOS_HOUSES = [
     scale: 1.8,
     halfW: 3.8,
     halfD: 3.6,
-    color: '#38bdf8',
-    fallbackSize: [6.5, 4.2, 6.2],
+    color: '#f5e6c8',
+    roofColor: '#9a3412',
+    fallbackSize: [6.5, 4.8, 6.2],
   },
   {
     id: 'house_ikeja_duplex',
-    district: 'Ikeja GRA Annex',
-    name: 'Ikeja Modern Duplex',
+    district: 'Rural Garden Terrace',
+    archType: 'townhouse',
+    name: 'Sunlit Terrace Duplex',
     price: 75000,
     url: '/models/house-duplex.glb',
     pos: [-42, 0, 0],
@@ -179,13 +215,15 @@ export const LAGOS_HOUSES = [
     scale: 2.0,
     halfW: 4.5,
     halfD: 4.2,
-    color: '#a78bfa',
-    fallbackSize: [7.8, 6.8, 7.2],
+    color: '#fed7aa',
+    roofColor: '#7c2d12',
+    fallbackSize: [7.8, 6.4, 7.2],
   },
   {
     id: 'house_banana_villa',
-    district: 'Banana Island Waterfront',
-    name: 'Banana Island Villa',
+    district: 'Urban Skyline Penthouse',
+    archType: 'skyscraper',
+    name: 'Banana Island Sky Residence',
     price: 150000,
     url: '/models/house-villa.glb',
     pos: [42, 0, 4],
@@ -193,8 +231,9 @@ export const LAGOS_HOUSES = [
     scale: 2.2,
     halfW: 5.2,
     halfD: 4.8,
-    color: '#34d399',
-    fallbackSize: [9.0, 7.5, 8.4],
+    color: '#f8fafc',
+    roofColor: '#0f172a',
+    fallbackSize: [9.0, 12.5, 8.4],
   },
 ];
 
@@ -266,14 +305,186 @@ export const HOME_FURNITURE_ITEMS = [
   },
 ];
 
-const GREENERY_PLOTS = [
-  { pos: [-9, 0.02, 0], size: [6, 0.04, 6] },
-  { pos: [9, 0.02, 0], size: [6, 0.04, 6] },
-  { pos: [-30, 0.02, -32], size: [8, 0.04, 5] },
-  { pos: [30, 0.02, -32], size: [8, 0.04, 5] },
-  { pos: [-30, 0.02, 34], size: [8, 0.04, 5] },
-  { pos: [30, 0.02, 36], size: [8, 0.04, 5] },
+const RURAL_TREES = [
+  [-11, -6], [-11, 6], [-28, -8], [-28, 12], [-34, -28], [-34, 30], [-14, 34], [-50, -6], [-50, 8],
 ];
+
+const URBAN_TREES = [
+  [10, -6], [10, 6], [28, -8], [28, 12], [32, -30], [32, 32], [12, 34], [52, -6],
+];
+
+function StylizedTree({ position = [0, 0, 0], lush = true }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 1.1, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.32, 2.2, 8]} />
+        <meshStandardMaterial color={lush ? '#e2e8f0' : '#78350f'} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 2.9, 0]} castShadow>
+        <dodecahedronGeometry args={[1.45, 0]} />
+        <meshStandardMaterial color={lush ? '#4ade80' : '#22c55e'} roughness={0.65} />
+      </mesh>
+      {lush && (
+        <mesh position={[0.75, 2.4, 0.45]} castShadow>
+          <dodecahedronGeometry args={[0.95, 0]} />
+          <meshStandardMaterial color="#86efac" roughness={0.65} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function CafeSet({ position = [0, 0, 0], umbrellaColor = '#ef4444' }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.55, 0]} castShadow>
+        <cylinderGeometry args={[0.65, 0.65, 0.1, 14]} />
+        <meshStandardMaterial color="#451a03" />
+      </mesh>
+      <mesh position={[0, 0.28, 0]}>
+        <cylinderGeometry args={[0.08, 0.12, 0.55, 8]} />
+        <meshStandardMaterial color="#1e293b" />
+      </mesh>
+      <mesh position={[0, 1.35, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 2.5, 8]} />
+        <meshStandardMaterial color="#f8fafc" />
+      </mesh>
+      <mesh position={[0, 2.45, 0]} castShadow>
+        <coneGeometry args={[1.45, 0.65, 12]} />
+        <meshStandardMaterial color={umbrellaColor} roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+function StreetLamp({ position = [0, 0, 0] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 1.8, 0]} castShadow>
+        <cylinderGeometry args={[0.08, 0.14, 3.6, 8]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 3.7, 0]}>
+        <sphereGeometry args={[0.26, 12, 12]} />
+        <meshStandardMaterial color="#fef08a" emissive="#facc15" emissiveIntensity={1.2} />
+      </mesh>
+    </group>
+  );
+}
+
+function StylizedArchitecture({ item }) {
+  const [w, h, d] = item.fallbackSize;
+  const wallColor = item.color || '#f8fafc';
+  const roofColor = item.roofColor || '#334155';
+
+  if (item.archType === 'townhouse') {
+    const levels = Math.max(2, Math.round(h / 2.4));
+    return (
+      <group>
+        {/* Main warm plaster facade */}
+        <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w, h, d]} />
+          <meshStandardMaterial color={wallColor} roughness={0.75} />
+        </mesh>
+        {/* Pitched roof */}
+        <mesh position={[0, h + 0.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[Math.max(w, d) * 0.72, 1.9, 4]} />
+          <meshStandardMaterial color={roofColor} roughness={0.7} />
+        </mesh>
+        {/* Shopfront awning */}
+        <mesh position={[0, 1.8, d / 2 + 0.45]} rotation={[0.35, 0, 0]} castShadow>
+          <boxGeometry args={[w * 0.72, 0.14, 1.1]} />
+          <meshStandardMaterial color="#dc2626" roughness={0.6} />
+        </mesh>
+        {/* Window shutters */}
+        {Array.from({ length: levels }).map((_, row) =>
+          [-w * 0.26, 0, w * 0.26].map((wx, col) => (
+            <mesh
+              key={`${row}-${col}`}
+              position={[wx, 1.5 + row * 1.9, d / 2 + 0.04]}
+            >
+              <boxGeometry args={[0.85, 1.05, 0.08]} />
+              <meshStandardMaterial color="#38bdf8" roughness={0.25} />
+            </mesh>
+          ))
+        )}
+      </group>
+    );
+  }
+
+  if (item.archType === 'stadium') {
+    return (
+      <group>
+        <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w, h, d]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
+        </mesh>
+        {/* Green stadium pitch on top/interior */}
+        <mesh position={[0, h + 0.05, 0]}>
+          <boxGeometry args={[w * 0.78, 0.15, d * 0.74]} />
+          <meshStandardMaterial color="#16a34a" roughness={0.8} />
+        </mesh>
+        {/* Stadium rim stands */}
+        <mesh position={[0, h + 0.45, -d * 0.38]} castShadow>
+          <boxGeometry args={[w * 0.92, 0.9, 1.1]} />
+          <meshStandardMaterial color="#15803d" />
+        </mesh>
+        <mesh position={[0, h + 0.45, d * 0.38]} castShadow>
+          <boxGeometry args={[w * 0.92, 0.9, 1.1]} />
+          <meshStandardMaterial color="#15803d" />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (item.archType === 'airport') {
+    return (
+      <group>
+        {/* Terminal building */}
+        <mesh position={[-2.2, h / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w * 0.65, h, d]} />
+          <meshStandardMaterial color="#f1f5f9" roughness={0.55} />
+        </mesh>
+        {/* Control tower */}
+        <mesh position={[w * 0.35, h * 0.85, 0]} castShadow>
+          <cylinderGeometry args={[0.85, 1.1, h * 1.7, 12]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+        </mesh>
+        <mesh position={[w * 0.35, h * 1.75, 0]}>
+          <cylinderGeometry args={[1.4, 1.1, 1.1, 12]} />
+          <meshStandardMaterial color="#0284c7" roughness={0.2} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // Urban midrise or glass skyscraper with window bands
+  const floors = Math.max(3, Math.floor(h / 2.1));
+  return (
+    <group>
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+        <meshStandardMaterial color={wallColor} roughness={0.45} metalness={0.15} />
+      </mesh>
+      {/* Roof crown */}
+      <mesh position={[0, h + 0.35, 0]} castShadow>
+        <boxGeometry args={[w * 0.84, 0.7, d * 0.84]} />
+        <meshStandardMaterial color={roofColor} roughness={0.5} />
+      </mesh>
+      {/* Modern window strips */}
+      {Array.from({ length: floors }).map((_, idx) => (
+        <mesh key={idx} position={[0, 1.5 + idx * 1.95, 0]}>
+          <boxGeometry args={[w + 0.12, 0.75, d + 0.12]} />
+          <meshStandardMaterial
+            color={item.archType === 'skyscraper' ? '#38bdf8' : '#334155'}
+            roughness={0.2}
+            metalness={0.4}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 function resolveCollisions(pos, radius = 1.55) {
   let collided = false;
@@ -462,8 +673,8 @@ function PlayerMover({
       lookAtVec.set(actor.position.x, 0.8, actor.position.z);
       state.camera.lookAt(lookAtVec);
     } else {
-      const camDist = isWalking ? 7.5 : 11;
-      const camHeight = isWalking ? 4.2 : 6.5;
+      const camDist = isWalking ? 7.5 : 11.5;
+      const camHeight = isWalking ? 4.4 : 7.2;
       camTargetVec.set(
         actor.position.x - Math.sin(headingRef.current) * camDist,
         actor.position.y + camHeight,
@@ -597,33 +808,33 @@ export function CityCanvas({
   return (
     <div className="w-full h-full">
       <Canvas shadows camera={{ position: [8, 8, 10], fov: 50 }}>
-        <color attach="background" args={['#1b263b']} />
-        <fog attach="fog" args={['#243447', 52, 145]} />
+        <color attach="background" args={['#7dd3fc']} />
+        <fog attach="fog" args={['#bae6fd', 65, 165]} />
 
-        <hemisphereLight args={['#bae6fd', '#2f3e46', 0.65]} />
-        <ambientLight intensity={0.55} color="#fff7ed" />
-        <directionalLight position={[32, 48, 26]} intensity={1.35} color="#ffedd5" castShadow />
+        <hemisphereLight args={['#e0f2fe', '#4d7c0f', 0.85]} />
+        <ambientLight intensity={0.65} color="#fffbeb" />
+        <directionalLight position={[36, 54, 28]} intensity={1.65} color="#fef3c7" castShadow />
         <Environment preset="city" />
 
         {isAtHome ? (
           <group>
             <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[60, 60]} />
-              <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
+              <meshStandardMaterial color="#4d7c0f" roughness={0.9} />
             </mesh>
 
             <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[12, 10]} />
-              <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
+              <meshStandardMaterial color="#f5f5f4" roughness={0.4} />
             </mesh>
 
             <mesh position={[0, 1.3, -5]} castShadow receiveShadow>
               <boxGeometry args={[12, 2.6, 0.25]} />
-              <meshStandardMaterial color="#334155" roughness={0.75} />
+              <meshStandardMaterial color="#d6c3a5" roughness={0.75} />
             </mesh>
             <mesh position={[-6, 1.3, 0]} castShadow receiveShadow>
               <boxGeometry args={[0.25, 2.6, 10]} />
-              <meshStandardMaterial color="#334155" roughness={0.75} />
+              <meshStandardMaterial color="#d6c3a5" roughness={0.75} />
             </mesh>
 
             {HOME_FURNITURE_ITEMS.filter((f) => ownedFurniture.includes(f.id)).map((item) => {
@@ -657,11 +868,7 @@ export function CityCanvas({
             })}
 
             {ownedCars.map((carId, idx) => (
-              <mesh
-                key={carId}
-                position={[-4 + idx * 3.4, 0.55, 7.5]}
-                castShadow
-              >
+              <mesh key={carId} position={[-4 + idx * 3.4, 0.55, 7.5]} castShadow>
                 <boxGeometry args={[2.0, 1.0, 3.8]} />
                 <meshStandardMaterial
                   color={idx === 0 ? carColor : '#60a5fa'}
@@ -676,34 +883,108 @@ export function CityCanvas({
           </group>
         ) : (
           <group>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-              <planeGeometry args={[180, 180]} />
-              <meshStandardMaterial color="#273542" roughness={0.9} />
+            {/* WEST SIDE: RURAL SUNLIT COBBLESTONE & GREENERY GROUND */}
+            <mesh position={[-45, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[90, 180]} />
+              <meshStandardMaterial color="#d6c3a5" roughness={0.88} />
             </mesh>
 
-            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-              <planeGeometry args={[10, 132]} />
-              <meshStandardMaterial color="#1f2733" roughness={0.85} />
-            </mesh>
-            <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-              <planeGeometry args={[132, 10]} />
-              <meshStandardMaterial color="#1f2733" roughness={0.85} />
+            {/* EAST SIDE: URBAN CONCRETE & GREEN BLOCK GROUND */}
+            <mesh position={[45, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[90, 180]} />
+              <meshStandardMaterial color="#64748b" roughness={0.85} />
             </mesh>
 
-            <gridHelper args={[128, 16, '#475569', '#334155']} position={[0, 0.01, 0]} />
+            {/* RURAL COBBLESTONE GRID */}
+            <gridHelper
+              args={[84, 24, '#a89070', '#bfa98a']}
+              position={[-44, 0.004, 0]}
+            />
 
-            {GREENERY_PLOTS.map((plot, idx) => (
-              <mesh key={idx} position={plot.pos} receiveShadow>
-                <boxGeometry args={plot.size} />
-                <meshStandardMaterial color="#2d6a4f" roughness={0.92} />
-              </mesh>
+            {/* URBAN ASPHALT AVENUES + WHITE CROSSWALKS */}
+            {[0, 30].map((rx) => (
+              <group key={`road-v-${rx}`} position={[rx, 0.01, 0]}>
+                <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                  <planeGeometry args={[9.5, 134]} />
+                  <meshStandardMaterial color="#1e293b" roughness={0.8} />
+                </mesh>
+                {Array.from({ length: 16 }).map((_, i) => (
+                  <mesh
+                    key={i}
+                    position={[0, 0.01, -60 + i * 8]}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                  >
+                    <planeGeometry args={[0.35, 3.4]} />
+                    <meshBasicMaterial color="#f8fafc" />
+                  </mesh>
+                ))}
+              </group>
             ))}
 
+            {[-30, 0, 22].map((rz) => (
+              <group key={`road-h-${rz}`} position={[0, 0.01, rz]}>
+                <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                  <planeGeometry args={[134, 9.5]} />
+                  <meshStandardMaterial color="#1e293b" roughness={0.8} />
+                </mesh>
+                {Array.from({ length: 16 }).map((_, i) => (
+                  <mesh
+                    key={i}
+                    position={[-60 + i * 8, 0.01, 0]}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                  >
+                    <planeGeometry args={[3.4, 0.35]} />
+                    <meshBasicMaterial color="#f8fafc" />
+                  </mesh>
+                ))}
+              </group>
+            ))}
+
+            {/* AIRPORT RUNWAY STRIP & AIRCRAFT */}
+            <group position={[0, 0.02, -52]}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                <planeGeometry args={[52, 8]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.75} />
+              </mesh>
+              <mesh position={[-12, 0.9, 0]} castShadow>
+                <boxGeometry args={[6.5, 1.1, 1.2]} />
+                <meshStandardMaterial color="#ffffff" />
+              </mesh>
+              <mesh position={[-12, 0.9, 0]}>
+                <boxGeometry args={[1.4, 0.2, 6.2]} />
+                <meshStandardMaterial color="#e2e8f0" />
+              </mesh>
+              <mesh position={[12, 0.9, 0]} castShadow>
+                <boxGeometry args={[6.5, 1.1, 1.2]} />
+                <meshStandardMaterial color="#ffffff" />
+              </mesh>
+              <mesh position={[12, 0.9, 0]}>
+                <boxGeometry args={[1.4, 0.2, 6.2]} />
+                <meshStandardMaterial color="#e2e8f0" />
+              </mesh>
+            </group>
+
+            {/* WATERFRONT LAGOON */}
             <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[180, 26]} />
-              <meshStandardMaterial color="#1b4965" roughness={0.35} metalness={0.15} />
+              <meshStandardMaterial color="#0284c7" roughness={0.3} metalness={0.2} />
             </mesh>
 
+            {/* RURAL TREES, CAFE UMBRELLAS & STREET LAMPS */}
+            {RURAL_TREES.map(([tx, tz], idx) => (
+              <StylizedTree key={`rt-${idx}`} position={[tx, 0, tz]} lush />
+            ))}
+            <CafeSet position={[-23, 0, -11]} umbrellaColor="#dc2626" />
+            <CafeSet position={[-35, 0, -11]} umbrellaColor="#d97706" />
+            <StreetLamp position={[-12, 0, -10]} />
+            <StreetLamp position={[-12, 0, 10]} />
+
+            {/* URBAN TREES */}
+            {URBAN_TREES.map(([tx, tz], idx) => (
+              <StylizedTree key={`ut-${idx}`} position={[tx, 0, tz]} lush={false} />
+            ))}
+
+            {/* FLOOR NAVIGATION LINE */}
             {floorRoutePoints && (
               <>
                 <Line points={floorRoutePoints} color="#38bdf8" lineWidth={5} />
@@ -714,17 +995,14 @@ export function CityCanvas({
               </>
             )}
 
+            {/* RURAL + URBAN LANDMARKS */}
             {LAGOS_LANDMARKS.map((item) => (
               <group key={item.id}>
-                <PolyModel
-                  url={item.url}
-                  position={item.pos}
-                  scale={item.scale}
-                  fallbackColor={item.color}
-                  fallbackSize={item.fallbackSize}
-                />
+                <group position={item.pos}>
+                  <StylizedArchitecture item={item} />
+                </group>
                 <BillboardText
-                  position={[item.pos[0], item.fallbackSize[1] + 1.4, item.pos[2]]}
+                  position={[item.pos[0], item.fallbackSize[1] + 2.1, item.pos[2]]}
                   fontSize={0.68}
                   color="#f8fafc"
                 >
@@ -741,19 +1019,16 @@ export function CityCanvas({
               </group>
             ))}
 
+            {/* RURAL + URBAN HOUSES */}
             {LAGOS_HOUSES.map((house) => {
               const owner = ownedHouses[house.id];
               return (
                 <group key={house.id}>
-                  <PolyModel
-                    url={house.url}
-                    position={house.pos}
-                    scale={house.scale}
-                    fallbackColor={house.color}
-                    fallbackSize={house.fallbackSize}
-                  />
+                  <group position={house.pos}>
+                    <StylizedArchitecture item={house} />
+                  </group>
                   <BillboardText
-                    position={[house.pos[0], house.fallbackSize[1] + 1.3, house.pos[2]]}
+                    position={[house.pos[0], house.fallbackSize[1] + 2.0, house.pos[2]]}
                     fontSize={0.6}
                     color="#f8fafc"
                   >
@@ -765,6 +1040,7 @@ export function CityCanvas({
               );
             })}
 
+            {/* LIVE MULTIPLAYER AVATARS */}
             {Object.values(otherPlayers).map((p) => (
               <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
                 <BillboardText position={[0, 2.5, 0]} fontSize={0.5} color="#7dd3fc">
