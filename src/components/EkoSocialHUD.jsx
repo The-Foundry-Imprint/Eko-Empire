@@ -123,6 +123,9 @@ export function EkoSocialHUD({
   onSelectNavTarget,
   ownedHouses = {},
   onBuyHouse,
+  activeHomeId = 'home_rank1_meadow',
+  onSelectActiveHome,
+  onInteractHomeProp,
   ownedFurniture = [],
   onBuyFurniture,
   activeHomeActivity = null,
@@ -485,7 +488,28 @@ export function EkoSocialHUD({
           </button>
         </div>
       )}
-
+{isAtHome && (RANKED_HOME_INTERIORS[activeHomeId]?.props?.length > 0) && (
+        <div className="fixed bottom-44 left-3 right-3 z-30 flex flex-wrap justify-end gap-1.5 pointer-events-none">
+          {RANKED_HOME_INTERIORS[activeHomeId].props.map((prop) => {
+            const active = activeHomeActivity === prop.id;
+            return (
+              <button
+                key={prop.id}
+                type="button"
+                onClick={() => onInteractHomeProp?.(prop)}
+                className={`pointer-events-auto flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold shadow-lg transition cursor-pointer ${
+                  active
+                    ? 'bg-amber-300 text-slate-950 ring-2 ring-white'
+                    : 'bg-slate-900/90 hover:bg-slate-800 text-amber-200 border border-amber-300/25'
+                }`}
+              >
+                <span>{prop.name}</span>
+                <span className="text-[10px] opacity-80">+₦{(prop.rewardCash / 1000).toFixed(1)}k</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {/* INTERACTIVE HOME LIVING FURNITURE ACTIONS */}
       {isAtHome && ownedFurniture.length > 0 && (
         <div className="fixed bottom-32 left-32 right-3 z-30 flex flex-wrap justify-end gap-1.5 pointer-events-none">
