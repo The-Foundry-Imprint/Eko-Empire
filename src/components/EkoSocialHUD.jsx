@@ -463,6 +463,9 @@ export function EkoSocialHUD({
               {activeZone === 'club' && '🎶 Enter Eko Vibes Club (Night Gig)'}
               {activeZone === 'mosque' && '🕌 Visit Central Mosque'}
               {activeZone === 'church' && '⛪ Visit Grace Cathedral'}
+              {activeZone === 'house_yaba_bungalow' && '🏡 Courtyard Villa'}
+              {activeZone === 'house_ikeja_duplex' && '🏡 Terrace Duplex'}
+              {activeZone === 'house_banana_villa' && '🏡 Sky Residence'}
               {![
                 'tycoon',
                 'bank',
@@ -474,7 +477,10 @@ export function EkoSocialHUD({
                 'club',
                 'mosque',
                 'church',
-              ].includes(activeZone) && '📍 Enter Location'}
+              'house_yaba_bungalow',
+              'house_ikeja_duplex',
+              'house_banana_villa',
+            ].includes(activeZone) && `📍 Enter ${activeZone.replaceAll('_', ' ')}`}
             </span>
           </button>
         </div>
