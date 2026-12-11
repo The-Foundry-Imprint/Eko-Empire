@@ -108,6 +108,8 @@ export function EkoSocialHUD({
   isAtHome = true,
   onToggleHome,
   travelMode = 'walk',
+  zoomDist = 11,
+  onZoomChange,
   onChangeTravelMode,
   controlMode = 'arrows',
   onCycleControlMode,
