@@ -188,54 +188,219 @@ export const LAGOS_LANDMARKS = [
 
 export const LAGOS_HOUSES = [
   {
-    id: 'house_yaba_bungalow',
-    district: 'Rural Old-Town Close',
+    id: 'home_rank1_meadow',
+    rank: 1,
+    tierLabel: 'Rank 1 • Starter Home',
+    district: 'Rural Close',
     archType: 'townhouse',
-    name: 'Cobblestone Courtyard Villa',
+    name: 'Meadow Starter Flat',
     price: 35000,
-    url: '/models/house-bungalow.glb',
+    url: '/models/meadow-starter-home.glb',
     pos: [-18, 0, 14],
     zonePos: [-18, 0.05, 8.5],
     scale: 1.8,
     halfW: 3.8,
     halfD: 3.6,
-    color: '#f5e6c8',
+    color: '#84cc16',
     roofColor: '#9a3412',
     fallbackSize: [6.5, 4.8, 6.2],
+    interiorType: 'meadow_flat',
   },
   {
-    id: 'house_ikeja_duplex',
-    district: 'Rural Garden Terrace',
+    id: 'home_rank2_split',
+    rank: 2,
+    tierLabel: 'Rank 2 • Family House',
+    district: 'Midtown Terrace',
     archType: 'townhouse',
-    name: 'Sunlit Terrace Duplex',
-    price: 75000,
-    url: '/models/house-duplex.glb',
+    name: 'Split-Level Family House',
+    price: 85000,
+    url: '/models/house-interior.glb',
     pos: [-42, 0, 0],
     zonePos: [-34.5, 0.05, 0],
     scale: 2.0,
     halfW: 4.5,
     halfD: 4.2,
-    color: '#fed7aa',
+    color: '#0284c7',
     roofColor: '#7c2d12',
     fallbackSize: [7.8, 6.4, 7.2],
+    interiorType: 'split_house',
   },
   {
-    id: 'house_banana_villa',
-    district: 'Urban Skyline Penthouse',
+    id: 'home_rank3_blocks',
+    rank: 3,
+    tierLabel: 'Rank 3 • Prestige Home',
+    district: 'Urban Skyline',
     archType: 'skyscraper',
-    name: 'Banana Island Sky Residence',
-    price: 150000,
-    url: '/models/house-villa.glb',
+    name: 'Home Blocks Penthouse',
+    price: 165000,
+    url: '/models/home-blocks-home.glb',
     pos: [42, 0, 4],
     zonePos: [34.5, 0.05, 4],
     scale: 2.2,
     halfW: 5.2,
     halfD: 4.8,
-    color: '#f8fafc',
+    color: '#d97706',
     roofColor: '#0f172a',
     fallbackSize: [9.0, 12.5, 8.4],
+    interiorType: 'blocks_home',
   },
 ];
+
+export const RANKED_HOME_INTERIORS = {
+  home_rank1_meadow: {
+    floorColor: '#65a30d',
+    roomColor: '#ead8b7',
+    wallColor: '#f8fafc',
+    props: [
+      {
+        id: 'mat_welcome',
+        name: 'Welcome Mat',
+        pos: [-0.4, 0.06, 0.6],
+        size: [1.3, 0.08, 0.9],
+        color: '#e2e8f0',
+        actionLabel: 'Step In & Greet',
+        rewardCash: 900,
+        comfortGain: 8,
+        statusText: 'Stepping onto the welcome mat',
+      },
+      {
+        id: 'sofa_bookshelf',
+        name: 'Lounge Sofa & Shelf',
+        pos: [-3.2, 0.55, -1.0],
+        size: [1.4, 1.1, 2.8],
+        color: '#451a03',
+        actionLabel: 'Relax on Sofa',
+        rewardCash: 1600,
+        comfortGain: 14,
+        statusText: 'Lounging by the bookshelf',
+      },
+      {
+        id: 'dining_nook',
+        name: 'Dining Table',
+        pos: [-0.6, 0.45, -1.4],
+        size: [1.6, 0.85, 1.3],
+        color: '#92400e',
+        actionLabel: 'Have a Meal',
+        rewardCash: 2000,
+        comfortGain: 16,
+        statusText: 'Enjoying a meal at the dining table',
+      },
+      {
+        id: 'kitchen_tv_wall',
+        name: 'Kitchen & Wall TV',
+        pos: [2.2, 0.75, -1.8],
+        size: [2.2, 1.5, 1.1],
+        color: '#cbd5e1',
+        actionLabel: 'Prep & Watch',
+        rewardCash: 2600,
+        comfortGain: 18,
+        statusText: 'Cooking & watching the wall screen',
+      },
+    ],
+  },
+  home_rank2_split: {
+    floorColor: '#0284c7',
+    roomColor: '#e7c98a',
+    wallColor: '#fffbeb',
+    props: [
+      {
+        id: 'staircase_hall',
+        name: 'Upper Staircase',
+        pos: [-2.8, 0.8, 1.2],
+        size: [1.8, 1.6, 3.2],
+        color: '#b45309',
+        actionLabel: 'Climb Stairs',
+        rewardCash: 1800,
+        comfortGain: 12,
+        statusText: 'Heading up the staircase',
+      },
+      {
+        id: 'split_kitchen',
+        name: 'Full Cabinet Kitchen',
+        pos: [-2.2, 0.55, -2.8],
+        size: [3.2, 1.1, 1.8],
+        color: '#1e293b',
+        actionLabel: 'Cook Feast',
+        rewardCash: 3800,
+        comfortGain: 20,
+        statusText: 'Cooking in the full kitchen',
+      },
+      {
+        id: 'split_living',
+        name: 'Main Hall Lounge',
+        pos: [0.5, 0.45, 0.8],
+        size: [2.4, 0.9, 2.2],
+        color: '#d97706',
+        actionLabel: 'Host Guests',
+        rewardCash: 2800,
+        comfortGain: 18,
+        statusText: 'Hosting guests in the main hall',
+      },
+      {
+        id: 'split_bedroom',
+        name: 'East Suite Bed',
+        pos: [2.6, 0.45, -2.2],
+        size: [2.3, 0.9, 2.1],
+        color: '#38bdf8',
+        actionLabel: 'Rest in Suite',
+        rewardCash: 3200,
+        comfortGain: 24,
+        statusText: 'Resting in the suite bedroom',
+      },
+    ],
+  },
+  home_rank3_blocks: {
+    floorColor: '#b45309',
+    roomColor: '#f3e8d2',
+    wallColor: '#f8fafc',
+    props: [
+      {
+        id: 'blocks_lounge',
+        name: 'Corner Sofa & Piano',
+        pos: [-1.2, 0.5, -2.5],
+        size: [2.8, 1.0, 1.6],
+        color: '#64748b',
+        actionLabel: 'Play & Chill',
+        rewardCash: 4200,
+        comfortGain: 22,
+        statusText: 'Vibing by the lounge & keys',
+      },
+      {
+        id: 'blocks_dining',
+        name: 'Six-Seat Dining Room',
+        pos: [2.6, 0.5, -1.6],
+        size: [2.2, 1.0, 2.2],
+        color: '#78350f',
+        actionLabel: 'VIP Dinner',
+        rewardCash: 5200,
+        comfortGain: 24,
+        statusText: 'Hosting dinner in the dining room',
+      },
+      {
+        id: 'blocks_bookshelf',
+        name: 'Library & Study Desk',
+        pos: [-2.4, 0.65, 1.2],
+        size: [1.5, 1.3, 2.6],
+        color: '#92400e',
+        actionLabel: 'Plan Empire',
+        rewardCash: 6000,
+        comfortGain: 20,
+        statusText: 'Planning empire moves at the study desk',
+      },
+      {
+        id: 'blocks_wardrobe',
+        name: 'Designer Wardrobe & Bed',
+        pos: [1.2, 0.6, 2.4],
+        size: [2.4, 1.2, 1.6],
+        color: '#f472b6',
+        actionLabel: 'Style & Rest',
+        rewardCash: 4800,
+        comfortGain: 28,
+        statusText: 'Getting styled in the penthouse suite',
+      },
+    ],
+  },
+};
 
 export const HOME_FURNITURE_ITEMS = [
   {
@@ -874,6 +1039,8 @@ export function CityCanvas({
   onCamPitchChange,
   ownedFurniture = [],
   activeHomeActivity = null,
+  activeHomeId = 'home_rank1_meadow',
+  onInteractHomeProp,
   ownedCars = ['danfo'],
   carColor = '#eab308',
   carModelUrl = '/models/player-car.glb',
@@ -1072,7 +1239,41 @@ const handlePointerDown = (e) => {
                 />
               </mesh>
             ))}
-
+{(RANKED_HOME_INTERIORS[activeHomeId]?.props || []).map((prop) => {
+              const isActive = activeHomeActivity === prop.id;
+              return (
+                <group key={prop.id}>
+                  <mesh
+                    position={prop.pos}
+                    castShadow
+                    receiveShadow
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInteractHomeProp?.(prop);
+                    }}
+                  >
+                    <boxGeometry args={prop.size} />
+                    <meshStandardMaterial
+                      color={prop.color}
+                      emissive={isActive ? prop.color : '#000000'}
+                      emissiveIntensity={isActive ? 0.35 : 0}
+                      roughness={0.55}
+                    />
+                  </mesh>
+                  <BillboardText
+                    position={[
+                      prop.pos[0],
+                      prop.pos[1] + prop.size[1] / 2 + 0.45,
+                      prop.pos[2],
+                    ]}
+                    fontSize={0.36}
+                    color={isActive ? '#fde047' : '#f8fafc'}
+                  >
+                    {`${prop.name} (+₦${(prop.rewardCash / 1000).toFixed(1)}k)`}
+                  </BillboardText>
+                </group>
+              );
+            })}
             <BillboardText position={[0, 3.2, -4.5]} fontSize={0.65} color="#f8fafc">
               {`${playerName}'s Home (${ownedFurniture.length} items)`}
             </BillboardText>
