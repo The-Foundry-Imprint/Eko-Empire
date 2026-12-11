@@ -418,6 +418,8 @@ export default function EkoEmpireGame() {
         onEnterZone={(z) => setActiveZone(z)}
         controls={controls}
         travelMode={travelMode}
+        zoomDist={zoomDist}
+        onZoomChange={setZoomDist}    
         isAtHome={isAtHome}
         ownedFurniture={ownedFurniture}
         activeHomeActivity={activeHomeActivity}
@@ -444,6 +446,8 @@ export default function EkoEmpireGame() {
         isAtHome={isAtHome}
         onToggleHome={handleToggleHome}
         travelMode={travelMode}
+        zoomDist={zoomDist}
+        onZoomChange={setZoomDist}
         onChangeTravelMode={setTravelMode}
         controlMode={controlMode}
         onCycleControlMode={handleCycleControlMode}
