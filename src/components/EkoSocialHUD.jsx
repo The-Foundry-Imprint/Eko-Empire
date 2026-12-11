@@ -112,6 +112,8 @@ export function EkoSocialHUD({
   onZoomChange,
   camYaw = 0,
   onCamYawChange,
+  camPitch = 0.68,
+  onCamPitchChange,
   onChangeTravelMode,
   controlMode = 'arrows',
   onCycleControlMode,
@@ -317,6 +319,32 @@ export function EkoSocialHUD({
         title="Rotate Right"
       >
         ↻
+      </button>
+    </div>
+      <div className="fixed top-48 sm:top-52 right-3 z-30 flex items-center gap-1 bg-slate-950/90 border border-white/15 rounded-full px-1.5 py-1 shadow-lg pointer-events-auto">
+      <button
+        type="button"
+        onClick={() => onCamPitchChange?.(Math.min(1.32, camPitch + 0.18))}
+        className="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-extrabold text-white flex items-center justify-center cursor-pointer"
+        title="Slant Higher (Top-Down)"
+      >
+        ▲
+      </button>
+      <button
+        type="button"
+        onClick={() => onCamPitchChange?.(0.68)}
+        className="text-[10px] font-bold text-slate-300 px-1 hover:text-white cursor-pointer"
+        title="Reset Slant"
+      >
+        Slant
+      </button>
+      <button
+        type="button"
+        onClick={() => onCamPitchChange?.(Math.max(0.18, camPitch - 0.18))}
+        className="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-extrabold text-white flex items-center justify-center cursor-pointer"
+        title="Slant Lower (Street Level)"
+      >
+        ▼
       </button>
     </div>
       {/* WALKING JOYSTICK */}
