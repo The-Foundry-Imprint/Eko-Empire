@@ -194,8 +194,8 @@ export const LAGOS_HOUSES = [
     district: 'Rural Close',
     archType: 'townhouse',
     name: 'Meadow Starter Flat',
-    price: 35000,
-    url: '/models/meadow-starter-home.glb',
+    price: 500000, // ₦500k
+    url: '/models/house-interior.glb', // Check your exact /models/ filename
     pos: [-18, 0, 14],
     zonePos: [-18, 0.05, 8.5],
     scale: 1.8,
@@ -213,8 +213,8 @@ export const LAGOS_HOUSES = [
     district: 'Midtown Terrace',
     archType: 'townhouse',
     name: 'Split-Level Family House',
-    price: 85000,
-    url: '/models/house-interior.glb',
+    price: 2500000, // ₦2.5M
+    url: '/models/apartment-2.glb', // Check your exact /models/ filename
     pos: [-42, 0, 0],
     zonePos: [-34.5, 0.05, 0],
     scale: 2.0,
@@ -232,8 +232,8 @@ export const LAGOS_HOUSES = [
     district: 'Urban Skyline',
     archType: 'skyscraper',
     name: 'Home Blocks Penthouse',
-    price: 165000,
-    url: '/models/home-blocks-home.glb',
+    price: 8500000, // ₦8.5M
+    url: '/models/home-blocks.glb', // Check your exact /models/ filename
     pos: [42, 0, 4],
     zonePos: [34.5, 0.05, 4],
     scale: 2.2,
