@@ -1240,40 +1240,6 @@ const handlePointerDown = (e) => {
               </mesh>
             ))}
 {(RANKED_HOME_INTERIORS[activeHomeId]?.props || []).map((prop) => {
-              const isActive = activeHomeActivity === prop.id;
-              return (
-                <group key={prop.id}>
-                  <mesh
-                    position={prop.pos}
-                    castShadow
-                    receiveShadow
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onInteractHomeProp?.(prop);
-                    }}
-                  >
-                    <boxGeometry args={prop.size} />
-                    <meshStandardMaterial
-                      color={prop.color}
-                      emissive={isActive ? prop.color : '#000000'}
-                      emissiveIntensity={isActive ? 0.35 : 0}
-                      roughness={0.55}
-                    />
-                  </mesh>
-                  <BillboardText
-                    position={[
-                      prop.pos[0],
-                      prop.pos[1] + prop.size[1] / 2 + 0.45,
-                      prop.pos[2],
-                    ]}
-                    fontSize={0.36}
-                    color={isActive ? '#fde047' : '#f8fafc'}
-                  >
-                    {`${prop.name} (+₦${(prop.rewardCash / 1000).toFixed(1)}k)`}
-                  </BillboardText>
-                </group>
-              );
-            })}
             <BillboardText position={[0, 3.2, -4.5]} fontSize={0.65} color="#f8fafc">
               {`${playerName}'s Home (${ownedFurniture.length} items)`}
             </BillboardText>
