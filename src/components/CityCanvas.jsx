@@ -667,6 +667,7 @@ function PlayerMover({
   travelMode = 'walk',
   isAtHome = true,
   zoomDist = 11,
+  camYaw = 0,
   onPositionBroadcast,
   onPositionUpdate,
   onCollisionBump,
@@ -765,29 +766,32 @@ function PlayerMover({
 
     actor.rotation.y = headingRef.current + Math.PI;
 
-    const effectiveZoom = THREE.MathUtils.clamp(zoomDist, 4.5, 38);
-    if (isAtHome) {
-      const homeScale = effectiveZoom / 11;
-      camTargetVec.set(
-        actor.position.x + 7.5 * homeScale,
-        7.5 * homeScale,
-        actor.position.z + 8.5 * homeScale
-      );
-      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-7 * dt));
-      lookAtVec.set(actor.position.x, 0.8, actor.position.z);
-      state.camera.lookAt(lookAtVec);
-    } else {
-      const camHeight = Math.max(3.2, effectiveZoom * 0.68);
-      camTargetVec.set(
-        actor.position.x - Math.sin(headingRef.current) * effectiveZoom,
-        actor.position.y + camHeight,
-        actor.position.z - Math.cos(headingRef.current) * effectiveZoom
-      );
-      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
-      lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
-      state.camera.lookAt(lookAtVec);
-    }
-
+const effectiveZoom = THREE.MathUtils.clamp(zoomDist, 4.5, 38);
+  const orbitAngle = headingRef.current + camYaw;
+  if (isAtHome) {
+    const homeScale = effectiveZoom / 11;
+    const homeRadius = Math.hypot(7.5, 8.5) * homeScale;
+    const baseAngle = Math.atan2(7.5, 8.5) + camYaw;
+    camTargetVec.set(
+      actor.position.x + Math.sin(baseAngle) * homeRadius,
+      7.5 * homeScale,
+      actor.position.z + Math.cos(baseAngle) * homeRadius
+    );
+    state.camera.position.lerp(camTargetVec, 1 - Math.exp(-7 * dt));
+    lookAtVec.set(actor.position.x, 0.8, actor.position.z);
+    state.camera.lookAt(lookAtVec);
+  } else {
+    const camHeight = Math.max(3.2, effectiveZoom * 0.68);
+    camTargetVec.set(
+      actor.position.x - Math.sin(orbitAngle) * effectiveZoom,
+      actor.position.y + camHeight,
+      actor.position.z - Math.cos(orbitAngle) * effectiveZoom
+    );
+    state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
+    lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
+    state.camera.lookAt(lookAtVec);
+  }
+    
     nameTextRef.current?.lookAt(state.camera.position);
 
     if (!isAtHome) {
@@ -861,6 +865,8 @@ export function CityCanvas({
   isAtHome = true,
   zoomDist = 11,
   onZoomChange,
+  camYaw = 0,
+  onCamYawChange,
   ownedFurniture = [],
   activeHomeActivity = null,
   ownedCars = ['danfo'],
@@ -876,7 +882,8 @@ export function CityCanvas({
   const channelRef = useRef(null);
   const pinchStartDistRef = useRef(null);
   const pinchStartZoomRef = useRef(zoomDist);
-
+const dragLastXRef = useRef(null);
+  
   useEffect(() => {
     if (!supabase) return;
     const channel = supabase.channel('lagos-city-live', {
@@ -941,14 +948,46 @@ export function CityCanvas({
   const handleTouchEnd = () => {
     pinchStartDistRef.current = null;
   };
+const handlePointerDown = (e) => {
+    if (e.touches && e.touches.length === 2) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    dragLastXRef.current = clientX;
+  };
 
+  const handlePointerMove = (e) => {
+    if (e.touches && e.touches.length === 2) return;
+    if (dragLastXRef.current === null) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const dx = clientX - dragLastXRef.current;
+    dragLastXRef.current = clientX;
+    if (Math.abs(dx) > 0.5) {
+      onCamYawChange?.((prev) => (typeof prev === 'function' ? prev(camYaw - dx * 0.008) : camYaw - dx * 0.008));
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragLastXRef.current = null;
+  };
   return (
-    <div
+ <div
       onWheel={handleWheel}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      className="w-full h-full"
+      onMouseDown={handlePointerDown}
+      onMouseMove={handlePointerMove}
+      onMouseUp={handlePointerUp}
+      onMouseLeave={handlePointerUp}
+      onTouchStart={(e) => {
+        handleTouchStart(e);
+        handlePointerDown(e);
+      }}
+      onTouchMove={(e) => {
+        handleTouchMove(e);
+        handlePointerMove(e);
+      }}
+      onTouchEnd={(e) => {
+        handleTouchEnd(e);
+        handlePointerUp();
+      }}
+      className="w-full h-full cursor-grab active:cursor-grabbing"
     >
       <Canvas shadows camera={{ position: [8, 8, 10], fov: 50 }}>
         <color attach="background" args={['#7dd3fc']} />
@@ -1212,6 +1251,7 @@ export function CityCanvas({
           travelMode={travelMode}
           isAtHome={isAtHome}
           zoomDist={zoomDist}
+          camYaw={camYaw}
           onPositionUpdate={onPlayerPositionChange}
           onPositionBroadcast={handleBroadcast}
           onCollisionBump={onCollisionBump}
