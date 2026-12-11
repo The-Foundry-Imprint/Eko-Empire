@@ -635,10 +635,23 @@ export function EkoSocialHUD({
                           {house.district} • ₦{house.price.toLocaleString()} ({formatCompact(house.price)})
                         </p>
                       </div>
-                      {owner ? (
-                        <span className="px-2 py-1 rounded-lg bg-emerald-950 text-emerald-300 text-[10px] font-bold flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> {owner}
-                        </span>
+             {owner ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectActiveHome?.(house.id);
+                            onToggleHome?.(true, 'walk');
+                            setPhoneOpen(false);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer ${
+                            activeHomeId === house.id
+                              ? 'bg-emerald-400 text-slate-950'
+                              : 'bg-emerald-950 text-emerald-300 hover:bg-emerald-900'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          {activeHomeId === house.id ? 'Active' : 'Move In'}
+                        </button>
                       ) : (
                         <button
                           type="button"
