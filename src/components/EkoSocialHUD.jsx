@@ -268,7 +268,27 @@ export function EkoSocialHUD({
           </div>
         </div>
       </div>
-
+<div className="fixed top-32 sm:top-36 right-3 z-30 flex items-center gap-1 bg-slate-950/90 border border-white/15 rounded-full px-1.5 py-1 shadow-lg pointer-events-auto">
+      <button
+        type="button"
+        onClick={() => onZoomChange?.(Math.max(4.5, zoomDist - 4))}
+        className="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-white flex items-center justify-center cursor-pointer"
+        title="Zoom In"
+      >
+        +
+      </button>
+      <span className="text-[10px] font-bold text-slate-300 px-1">
+        {Math.round((11 / Math.max(4.5, zoomDist)) * 100)}%
+      </span>
+      <button
+        type="button"
+        onClick={() => onZoomChange?.(Math.min(38, zoomDist + 4))}
+        className="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-white flex items-center justify-center cursor-pointer"
+        title="Zoom Out"
+      >
+        -
+      </button>
+    </div>
       {/* WALKING JOYSTICK */}
       {(travelMode === 'walk' || isAtHome) && (
         <div className="fixed bottom-20 left-4 z-30 pointer-events-auto">
