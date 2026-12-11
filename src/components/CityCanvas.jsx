@@ -313,6 +313,155 @@ const URBAN_TREES = [
   [10, -6], [10, 6], [28, -8], [28, 12], [32, -30], [32, 32], [12, 34], [52, -6],
 ];
 
+const CAFE_SETS = [
+  { pos: [-23, 0, -11], umbrellaColor: '#dc2626', radius: 1.4 },
+  { pos: [-35, 0, -11], umbrellaColor: '#d97706', radius: 1.4 },
+];
+
+const STREET_LAMPS = [
+  { pos: [-12, 0, -10], radius: 0.45 },
+  { pos: [-12, 0, 10], radius: 0.45 },
+];
+
+const RUNWAY_PLANES = [
+  { pos: [-12, 0.9, -52], halfW: 3.6, halfD: 3.4 },
+  { pos: [12, 0.9, -52], halfW: 3.6, halfD: 3.4 },
+];
+
+function pushOutOfCircle(pos, cx, cz, obstacleRadius, entityRadius) {
+  const minDist = obstacleRadius + entityRadius;
+  const dx = pos.x - cx;
+  const dz = pos.z - cz;
+  const distSq = dx * dx + dz * dz;
+  if (distSq < minDist * minDist) {
+    const dist = Math.sqrt(distSq);
+    if (dist > 0.0001) {
+      const overlap = minDist - dist;
+      pos.x += (dx / dist) * overlap;
+      pos.z += (dz / dist) * overlap;
+    } else {
+      pos.z += minDist;
+    }
+    return true;
+  }
+  return false;
+}
+
+function pushOutOfBox(pos, cx, cz, halfW, halfD, entityRadius) {
+  const minX = cx - halfW;
+  const maxX = cx + halfW;
+  const minZ = cz - halfD;
+  const maxZ = cz + halfD;
+
+  const closestX = THREE.MathUtils.clamp(pos.x, minX, maxX);
+  const closestZ = THREE.MathUtils.clamp(pos.z, minZ, maxZ);
+
+  const dx = pos.x - closestX;
+  const dz = pos.z - closestZ;
+  const distSq = dx * dx + dz * dz;
+
+  if (distSq < entityRadius * entityRadius) {
+    const dist = Math.sqrt(distSq);
+    if (dist > 0.0001) {
+      const overlap = entityRadius - dist;
+      pos.x += (dx / dist) * overlap;
+      pos.z += (dz / dist) * overlap;
+    }
+    return true;
+  }
+  return false;
+}
+
+function resolveCollisions(pos, radius = 1.55) {
+  let collided = false;
+
+  // Buildings & houses
+  for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
+    if (pushOutOfBox(pos, b.pos[0], b.pos[2], b.halfW, b.halfD, radius)) {
+      collided = true;
+    }
+  }
+
+  // Every rural & urban tree trunk/canopy footprint
+  for (const [tx, tz] of [...RURAL_TREES, ...URBAN_TREES]) {
+    if (pushOutOfCircle(pos, tx, tz, 0.75, radius)) {
+      collided = true;
+    }
+  }
+
+  // Street lamps
+  for (const lamp of STREET_LAMPS) {
+    if (pushOutOfCircle(pos, lamp.pos[0], lamp.pos[2], lamp.radius, radius)) {
+      collided = true;
+    }
+  }
+
+  // Cafe tables & umbrellas
+  for (const cafe of CAFE_SETS) {
+    if (pushOutOfCircle(pos, cafe.pos[0], cafe.pos[2], cafe.radius, radius)) {
+      collided = true;
+    }
+  }
+
+  // Parked aircraft on the airport runway
+  for (const plane of RUNWAY_PLANES) {
+    if (pushOutOfBox(pos, plane.pos[0], plane.pos[2], plane.halfW, plane.halfD, radius)) {
+      collided = true;
+    }
+  }
+
+  return collided;
+}
+
+function moveTowards(current, target, maxDelta) {
+  if (Math.abs(target - current) <= maxDelta) return target;
+  return current + Math.sign(target - current) * maxDelta;
+}
+
+function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
+  const textRef = useRef();
+  useFrame(({ camera }) => {
+    if (textRef.current) textRef.current.lookAt(camera.position);
+  });
+
+  return (
+    <Text
+      ref={textRef}
+      position={position}
+      fontSize={fontSize}
+      color={color}
+      anchorX="center"
+      outlineWidth={outlineWidth}
+      outlineColor="#0b1320"
+    >
+      {children}
+    </Text>
+  );
+}
+
+function WalkingAvatar({ color = '#38bdf8' }) {
+  return (
+    <group>
+      <mesh position={[0, 1.05, 0]} castShadow>
+        <boxGeometry args={[0.7, 0.85, 0.4]} />
+        <meshStandardMaterial color={color} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.28, 16, 16]} />
+        <meshStandardMaterial color="#5c3a21" roughness={0.7} />
+      </mesh>
+      <mesh position={[-0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.18, 0.35, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.7, 0.28]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
 function StylizedTree({ position = [0, 0, 0], lush = true }) {
   return (
     <group position={position}>
@@ -381,28 +530,21 @@ function StylizedArchitecture({ item }) {
     const levels = Math.max(2, Math.round(h / 2.4));
     return (
       <group>
-        {/* Main warm plaster facade */}
         <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[w, h, d]} />
           <meshStandardMaterial color={wallColor} roughness={0.75} />
         </mesh>
-        {/* Pitched roof */}
         <mesh position={[0, h + 0.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[Math.max(w, d) * 0.72, 1.9, 4]} />
           <meshStandardMaterial color={roofColor} roughness={0.7} />
         </mesh>
-        {/* Shopfront awning */}
         <mesh position={[0, 1.8, d / 2 + 0.45]} rotation={[0.35, 0, 0]} castShadow>
           <boxGeometry args={[w * 0.72, 0.14, 1.1]} />
           <meshStandardMaterial color="#dc2626" roughness={0.6} />
         </mesh>
-        {/* Window shutters */}
         {Array.from({ length: levels }).map((_, row) =>
           [-w * 0.26, 0, w * 0.26].map((wx, col) => (
-            <mesh
-              key={`${row}-${col}`}
-              position={[wx, 1.5 + row * 1.9, d / 2 + 0.04]}
-            >
+            <mesh key={`${row}-${col}`} position={[wx, 1.5 + row * 1.9, d / 2 + 0.04]}>
               <boxGeometry args={[0.85, 1.05, 0.08]} />
               <meshStandardMaterial color="#38bdf8" roughness={0.25} />
             </mesh>
@@ -419,12 +561,10 @@ function StylizedArchitecture({ item }) {
           <boxGeometry args={[w, h, d]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
         </mesh>
-        {/* Green stadium pitch on top/interior */}
         <mesh position={[0, h + 0.05, 0]}>
           <boxGeometry args={[w * 0.78, 0.15, d * 0.74]} />
           <meshStandardMaterial color="#16a34a" roughness={0.8} />
         </mesh>
-        {/* Stadium rim stands */}
         <mesh position={[0, h + 0.45, -d * 0.38]} castShadow>
           <boxGeometry args={[w * 0.92, 0.9, 1.1]} />
           <meshStandardMaterial color="#15803d" />
@@ -440,12 +580,10 @@ function StylizedArchitecture({ item }) {
   if (item.archType === 'airport') {
     return (
       <group>
-        {/* Terminal building */}
         <mesh position={[-2.2, h / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[w * 0.65, h, d]} />
           <meshStandardMaterial color="#f1f5f9" roughness={0.55} />
         </mesh>
-        {/* Control tower */}
         <mesh position={[w * 0.35, h * 0.85, 0]} castShadow>
           <cylinderGeometry args={[0.85, 1.1, h * 1.7, 12]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
@@ -458,7 +596,6 @@ function StylizedArchitecture({ item }) {
     );
   }
 
-  // Urban midrise or glass skyscraper with window bands
   const floors = Math.max(3, Math.floor(h / 2.1));
   return (
     <group>
@@ -466,12 +603,10 @@ function StylizedArchitecture({ item }) {
         <boxGeometry args={[w, h, d]} />
         <meshStandardMaterial color={wallColor} roughness={0.45} metalness={0.15} />
       </mesh>
-      {/* Roof crown */}
       <mesh position={[0, h + 0.35, 0]} castShadow>
         <boxGeometry args={[w * 0.84, 0.7, d * 0.84]} />
         <meshStandardMaterial color={roofColor} roughness={0.5} />
       </mesh>
-      {/* Modern window strips */}
       {Array.from({ length: floors }).map((_, idx) => (
         <mesh key={idx} position={[0, 1.5 + idx * 1.95, 0]}>
           <boxGeometry args={[w + 0.12, 0.75, d + 0.12]} />
@@ -486,89 +621,13 @@ function StylizedArchitecture({ item }) {
   );
 }
 
-function resolveCollisions(pos, radius = 1.55) {
-  let collided = false;
-  for (const b of [...LAGOS_LANDMARKS, ...LAGOS_HOUSES]) {
-    const minX = b.pos[0] - b.halfW;
-    const maxX = b.pos[0] + b.halfW;
-    const minZ = b.pos[2] - b.halfD;
-    const maxZ = b.pos[2] + b.halfD;
-
-    const closestX = THREE.MathUtils.clamp(pos.x, minX, maxX);
-    const closestZ = THREE.MathUtils.clamp(pos.z, minZ, maxZ);
-
-    const dx = pos.x - closestX;
-    const dz = pos.z - closestZ;
-    const distSq = dx * dx + dz * dz;
-
-    if (distSq < radius * radius) {
-      collided = true;
-      const dist = Math.sqrt(distSq);
-      if (dist > 0.0001) {
-        const overlap = radius - dist;
-        pos.x += (dx / dist) * overlap;
-        pos.z += (dz / dist) * overlap;
-      }
-    }
-  }
-  return collided;
-}
-
-function moveTowards(current, target, maxDelta) {
-  if (Math.abs(target - current) <= maxDelta) return target;
-  return current + Math.sign(target - current) * maxDelta;
-}
-
-function BillboardText({ position, fontSize, color, outlineWidth = 0.05, children }) {
-  const textRef = useRef();
-  useFrame(({ camera }) => {
-    if (textRef.current) textRef.current.lookAt(camera.position);
-  });
-
-  return (
-    <Text
-      ref={textRef}
-      position={position}
-      fontSize={fontSize}
-      color={color}
-      anchorX="center"
-      outlineWidth={outlineWidth}
-      outlineColor="#0b1320"
-    >
-      {children}
-    </Text>
-  );
-}
-
-function WalkingAvatar({ color = '#38bdf8' }) {
-  return (
-    <group>
-      <mesh position={[0, 1.05, 0]} castShadow>
-        <boxGeometry args={[0.7, 0.85, 0.4]} />
-        <meshStandardMaterial color={color} roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 1.72, 0]} castShadow>
-        <sphereGeometry args={[0.28, 16, 16]} />
-        <meshStandardMaterial color="#5c3a21" roughness={0.7} />
-      </mesh>
-      <mesh position={[-0.18, 0.35, 0]} castShadow>
-        <boxGeometry args={[0.24, 0.7, 0.28]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.8} />
-      </mesh>
-      <mesh position={[0.18, 0.35, 0]} castShadow>
-        <boxGeometry args={[0.24, 0.7, 0.28]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.8} />
-      </mesh>
-    </group>
-  );
-}
-
 function PlayerMover({
   playerName,
   onEnterZone,
   controls,
   travelMode = 'walk',
   isAtHome = true,
+  zoomDist = 11,
   onPositionBroadcast,
   onPositionUpdate,
   onCollisionBump,
@@ -655,11 +714,11 @@ function PlayerMover({
     );
 
     if (!isAtHome) {
-      const hitBuilding = resolveCollisions(actor.position, isWalking ? 0.9 : 1.55);
-      if (hitBuilding) {
+      const hitObstacle = resolveCollisions(actor.position, isWalking ? 0.95 : 1.65);
+      if (hitObstacle) {
         speedRef.current *= -0.25;
         if (bumpCooldownRef.current <= 0) {
-          bumpCooldownRef.current = 0.6;
+          bumpCooldownRef.current = 0.55;
           onCollisionBump?.();
         }
       }
@@ -667,18 +726,23 @@ function PlayerMover({
 
     actor.rotation.y = headingRef.current + Math.PI;
 
+    const effectiveZoom = THREE.MathUtils.clamp(zoomDist, 4.5, 38);
     if (isAtHome) {
-      camTargetVec.set(actor.position.x + 7.5, 7.5, actor.position.z + 8.5);
-      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-6 * dt));
+      const homeScale = effectiveZoom / 11;
+      camTargetVec.set(
+        actor.position.x + 7.5 * homeScale,
+        7.5 * homeScale,
+        actor.position.z + 8.5 * homeScale
+      );
+      state.camera.position.lerp(camTargetVec, 1 - Math.exp(-7 * dt));
       lookAtVec.set(actor.position.x, 0.8, actor.position.z);
       state.camera.lookAt(lookAtVec);
     } else {
-      const camDist = isWalking ? 7.5 : 11.5;
-      const camHeight = isWalking ? 4.4 : 7.2;
+      const camHeight = Math.max(3.2, effectiveZoom * 0.68);
       camTargetVec.set(
-        actor.position.x - Math.sin(headingRef.current) * camDist,
+        actor.position.x - Math.sin(headingRef.current) * effectiveZoom,
         actor.position.y + camHeight,
-        actor.position.z - Math.cos(headingRef.current) * camDist
+        actor.position.z - Math.cos(headingRef.current) * effectiveZoom
       );
       state.camera.position.lerp(camTargetVec, 1 - Math.exp(-8 * dt));
       lookAtVec.set(actor.position.x, actor.position.y + 1.2, actor.position.z);
@@ -756,6 +820,8 @@ export function CityCanvas({
   controls,
   travelMode = 'walk',
   isAtHome = true,
+  zoomDist = 11,
+  onZoomChange,
   ownedFurniture = [],
   activeHomeActivity = null,
   ownedCars = ['danfo'],
@@ -769,6 +835,8 @@ export function CityCanvas({
 }) {
   const [otherPlayers, setOtherPlayers] = useState({});
   const channelRef = useRef(null);
+  const pinchStartDistRef = useRef(null);
+  const pinchStartZoomRef = useRef(zoomDist);
 
   useEffect(() => {
     if (!supabase) return;
@@ -805,11 +873,47 @@ export function CityCanvas({
     return [start, mid, end];
   }, [navTarget, isAtHome, playerPos.x, playerPos.z]);
 
+  const handleWheel = (e) => {
+    const delta = e.deltaY * 0.015;
+    const next = Math.max(4.5, Math.min(38, zoomDist + delta));
+    onZoomChange?.(next);
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDistRef.current = Math.hypot(dx, dy);
+      pinchStartZoomRef.current = zoomDist;
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchStartDistRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = pinchStartDistRef.current / Math.max(20, dist);
+      const next = Math.max(4.5, Math.min(38, pinchStartZoomRef.current * ratio));
+      onZoomChange?.(next);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchStartDistRef.current = null;
+  };
+
   return (
-    <div className="w-full h-full">
+    <div
+      onWheel={handleWheel}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className="w-full h-full"
+    >
       <Canvas shadows camera={{ position: [8, 8, 10], fov: 50 }}>
         <color attach="background" args={['#7dd3fc']} />
-        <fog attach="fog" args={['#bae6fd', 65, 165]} />
+        <fog attach="fog" args={['#bae6fd', 75, 190]} />
 
         <hemisphereLight args={['#e0f2fe', '#4d7c0f', 0.85]} />
         <ambientLight intensity={0.65} color="#fffbeb" />
@@ -883,25 +987,21 @@ export function CityCanvas({
           </group>
         ) : (
           <group>
-            {/* WEST SIDE: RURAL SUNLIT COBBLESTONE & GREENERY GROUND */}
             <mesh position={[-45, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[90, 180]} />
               <meshStandardMaterial color="#d6c3a5" roughness={0.88} />
             </mesh>
 
-            {/* EAST SIDE: URBAN CONCRETE & GREEN BLOCK GROUND */}
             <mesh position={[45, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[90, 180]} />
               <meshStandardMaterial color="#64748b" roughness={0.85} />
             </mesh>
 
-            {/* RURAL COBBLESTONE GRID */}
             <gridHelper
               args={[84, 24, '#a89070', '#bfa98a']}
               position={[-44, 0.004, 0]}
             />
 
-            {/* URBAN ASPHALT AVENUES + WHITE CROSSWALKS */}
             {[0, 30].map((rx) => (
               <group key={`road-v-${rx}`} position={[rx, 0.01, 0]}>
                 <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -940,51 +1040,44 @@ export function CityCanvas({
               </group>
             ))}
 
-            {/* AIRPORT RUNWAY STRIP & AIRCRAFT */}
             <group position={[0, 0.02, -52]}>
               <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
                 <planeGeometry args={[52, 8]} />
                 <meshStandardMaterial color="#0f172a" roughness={0.75} />
               </mesh>
-              <mesh position={[-12, 0.9, 0]} castShadow>
-                <boxGeometry args={[6.5, 1.1, 1.2]} />
-                <meshStandardMaterial color="#ffffff" />
-              </mesh>
-              <mesh position={[-12, 0.9, 0]}>
-                <boxGeometry args={[1.4, 0.2, 6.2]} />
-                <meshStandardMaterial color="#e2e8f0" />
-              </mesh>
-              <mesh position={[12, 0.9, 0]} castShadow>
-                <boxGeometry args={[6.5, 1.1, 1.2]} />
-                <meshStandardMaterial color="#ffffff" />
-              </mesh>
-              <mesh position={[12, 0.9, 0]}>
-                <boxGeometry args={[1.4, 0.2, 6.2]} />
-                <meshStandardMaterial color="#e2e8f0" />
-              </mesh>
+              {RUNWAY_PLANES.map((plane, idx) => (
+                <group key={idx} position={plane.pos}>
+                  <mesh castShadow>
+                    <boxGeometry args={[6.5, 1.1, 1.2]} />
+                    <meshStandardMaterial color="#ffffff" />
+                  </mesh>
+                  <mesh>
+                    <boxGeometry args={[1.4, 0.2, 6.2]} />
+                    <meshStandardMaterial color="#e2e8f0" />
+                  </mesh>
+                </group>
+              ))}
             </group>
 
-            {/* WATERFRONT LAGOON */}
             <mesh position={[0, -0.02, 78]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[180, 26]} />
               <meshStandardMaterial color="#0284c7" roughness={0.3} metalness={0.2} />
             </mesh>
 
-            {/* RURAL TREES, CAFE UMBRELLAS & STREET LAMPS */}
             {RURAL_TREES.map(([tx, tz], idx) => (
               <StylizedTree key={`rt-${idx}`} position={[tx, 0, tz]} lush />
             ))}
-            <CafeSet position={[-23, 0, -11]} umbrellaColor="#dc2626" />
-            <CafeSet position={[-35, 0, -11]} umbrellaColor="#d97706" />
-            <StreetLamp position={[-12, 0, -10]} />
-            <StreetLamp position={[-12, 0, 10]} />
+            {CAFE_SETS.map((cafe, idx) => (
+              <CafeSet key={`cafe-${idx}`} position={cafe.pos} umbrellaColor={cafe.umbrellaColor} />
+            ))}
+            {STREET_LAMPS.map((lamp, idx) => (
+              <StreetLamp key={`lamp-${idx}`} position={lamp.pos} />
+            ))}
 
-            {/* URBAN TREES */}
             {URBAN_TREES.map(([tx, tz], idx) => (
               <StylizedTree key={`ut-${idx}`} position={[tx, 0, tz]} lush={false} />
             ))}
 
-            {/* FLOOR NAVIGATION LINE */}
             {floorRoutePoints && (
               <>
                 <Line points={floorRoutePoints} color="#38bdf8" lineWidth={5} />
@@ -995,7 +1088,6 @@ export function CityCanvas({
               </>
             )}
 
-            {/* RURAL + URBAN LANDMARKS */}
             {LAGOS_LANDMARKS.map((item) => (
               <group key={item.id}>
                 <group position={item.pos}>
@@ -1019,7 +1111,6 @@ export function CityCanvas({
               </group>
             ))}
 
-            {/* RURAL + URBAN HOUSES */}
             {LAGOS_HOUSES.map((house) => {
               const owner = ownedHouses[house.id];
               return (
@@ -1040,7 +1131,6 @@ export function CityCanvas({
               );
             })}
 
-            {/* LIVE MULTIPLAYER AVATARS */}
             {Object.values(otherPlayers).map((p) => (
               <group key={p.name} position={[p.x, 0, p.z]} rotation={[0, p.rotY, 0]}>
                 <BillboardText position={[0, 2.5, 0]} fontSize={0.5} color="#7dd3fc">
@@ -1058,6 +1148,7 @@ export function CityCanvas({
           controls={controls}
           travelMode={travelMode}
           isAtHome={isAtHome}
+          zoomDist={zoomDist}
           onPositionUpdate={onPlayerPositionChange}
           onPositionBroadcast={handleBroadcast}
           onCollisionBump={onCollisionBump}
