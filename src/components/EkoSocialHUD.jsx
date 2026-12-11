@@ -22,7 +22,7 @@ import {
   LAGOS_HOUSES,
   HOME_FURNITURE_ITEMS,
 } from './CityCanvas';
-
+import { RANKED_HOME_INTERIORS } from './CityCanvas';
 const MAP_BOUND = 66;
 
 function toPercent(coord) {
@@ -629,10 +629,10 @@ export function EkoSocialHUD({
                       key={house.id}
                       className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between"
                     >
-                      <div>
+<div>
                         <p className="font-bold">{house.name}</p>
                         <p className="text-[10px] text-slate-400">
-                          {house.district} • ₦{house.price.toLocaleString()}
+                          {house.district} • ₦{house.price.toLocaleString()} ({formatCompact(house.price)})
                         </p>
                       </div>
                       {owner ? (
@@ -642,10 +642,15 @@ export function EkoSocialHUD({
                       ) : (
                         <button
                           type="button"
+                          disabled={cash < house.price}
                           onClick={() => onBuyHouse?.(house)}
-                          className="px-2.5 py-1 rounded-lg bg-purple-200 text-slate-950 font-extrabold text-[10px] cursor-pointer"
+                          className={`px-2.5 py-1 rounded-lg font-extrabold text-[10px] ${
+                            cash >= house.price
+                              ? 'bg-purple-200 text-slate-950 cursor-pointer'
+                              : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          }`}
                         >
-                          Buy
+                          {cash >= house.price ? 'Buy' : 'Need Cash'}
                         </button>
                       )}
                     </div>
