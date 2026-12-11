@@ -440,9 +440,13 @@ export function EkoSocialHUD({
         </>
       )}
 
-      {/* DESTINATION ACTION BUTTON WHEN INSIDE A LANDMARK RING */}
+{/* DESTINATION ACTION BUTTON WHEN INSIDE A LANDMARK RING */}
       {!isAtHome && activeZone && activeZone !== 'none' && (
-        <div className="fixed bottom-32 right-3 z-30 pointer-events-auto">
+        <div
+          className={`fixed right-3 z-30 pointer-events-auto ${
+            travelMode === 'drive' ? 'bottom-48' : 'bottom-32'
+          }`}
+        >
           <button
             type="button"
             onClick={() => onOpenZone?.(activeZone)}
